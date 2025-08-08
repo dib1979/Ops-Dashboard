@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Roster Management System</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .header-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .card-header-custom {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        .stats-card {
+            border-left: 4px solid #007bff;
+        }
+        .roster-table {
+            font-size: 0.9rem;
+        }
+        .shift-badge {
+            font-size: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- Header -->
+        <div class="row">
+            <div class="col-12">
+                <div class="header-gradient p-4 mb-4">
+                    <h1><i class="fas fa-users-cog"></i> Team Roster Management System</h1>
+                    <p class="mb-0">Manage team members, shifts, and generate automated rosters</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CSV Import & Resolver Management -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header card-header-custom">
+                        <h5><i class="fas fa-file-csv"></i> Import Team Data</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Upload Analysis CSV File</label>
+                            <input type="file" class="form-control" id="csv-file" accept=".csv" onchange="handleCSVUpload(event)">
+                            <div class="form-text">Upload your Analysis.csv file to automatically import team members based on resolved_by_name and tower_name</div>
+                        </div>
+                        <button class="btn btn-success" onclick="importTeamFromCSV()" disabled id="import-btn">
+                            <i class="fas fa-download"></i> Import Team Members
+                        </button>
+                        <button class="btn btn-outline-secondary ms-2" onclick="showManualEntry()">
+                            <i class="fas fa-user-plus"></i> Manual Entry
+                        </button>
+                        <div id="csv-status" class="mt-3"></div>
+                        
+                        <!-- Manual Entry Form (Hidden by default) -->
+                        <div id="manual-entry" class="mt-4" style="display:none;">
+                            <hr>
+                            <h6>Manual Entry</h6>
+                            <div class="mb-2">
+                                <input type="text" class="form-control form-control-sm" id="resolver-name" placeholder="Enter team member name">
+                            </div>
+                            <div class="mb-2">
+                                <select id="resolver-tower" class="form-select form-select-sm">
+                                    <option value="">Select Tower</option>
+                                    <option value="Application Support">Application Support</option>
+                                    <option value="Infrastructure">Infrastructure</option>
+                                    <option value="Database">Database</option>
+                                    <option value="Network">Network</option>
+                                    <option value="Security">Security</option>
+                                    <option value="Cloud">Cloud</option>
+                                </select>
+                            </div>
+                            <button class="btn btn-primary btn-sm" onclick="addResolver()">
+                                <i class="fas fa-plus"></i> Add
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5><i class="fas fa-list"></i> Team Members</h5>
+                    </div>
+                    <div class="card-body" style="max-height: 350px; overflow-y: auto;">
+                        <div id="resolvers-list"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Roster Generation -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-warning text-white">
+                        <h5><i class="fas fa-calendar-alt"></i> Generate Roster</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label class="form-label">Start Date</label>
+                                <input type="date" class="form-control" id="start-date">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">End Date</label>
+                                <input type="date" class="form-control" id="end-date">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Select Tower <span class="text-danger">*</span></label>
+                                <select id="tower-filter" class="form-select" onchange="onTowerSelected()">
+                                    <option value="">Select a Tower</option>
+                                </select>
+                                <div class="form-text">Auto-generates roster when selected</div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Team Members per Shift</label>
+                                <select id="members-per-shift" class="form-select">
+                                    <option value="1">1 Member per Shift</option>
+                                    <option value="2" selected>2 Members per Shift</option>
+                                    <option value="3">3 Members per Shift</option>
+                                    <option value="4">4 Members per Shift</option>
+                                    <option value="5">5 Members per Shift</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div id="tower-info" class="alert alert-info" style="display:none;">
+                                    <i class="fas fa-info-circle"></i> <span id="tower-info-text"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leave Management -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-danger text-white">
+                        <h5><i class="fas fa-calendar-times"></i> Leave Management</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label class="form-label">Team Member</label>
+                                <select id="leave-resolver" class="form-select">
+                                    <option value="">Select Team Member</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Leave Date</label>
+                                <input type="date" class="form-control" id="leave-date">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Leave Type</label>
+                                <select id="leave-type" class="form-select">
+                                    <option value="sick">Sick Leave</option>
+                                    <option value="personal">Personal Leave</option>
+                                    <option value="vacation">Vacation</option>
+                                    <option value="emergency">Emergency</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">&nbsp;</label>
+                                <button class="btn btn-danger form-control" onclick="addLeave()">
+                                    <i class="fas fa-plus"></i> Add Leave
+                                </button>
+                            </div>
+                        </div>
+                        <div id="leave-requests" class="mt-3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Generated Roster Display -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                        <h5><i class="fas fa-calendar-week"></i> Generated Roster</h5>
+                        <div>
+                            <button class="btn btn-outline-light btn-sm" onclick="exportRoster()">
+                                <i class="fas fa-download"></i> Export CSV
+                            </button>
+                            <button class="btn btn-outline-light btn-sm" onclick="printRoster()">
+                                <i class="fas fa-print"></i> Print
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="roster-display"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Information Panel -->
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card stats-card">
+                    <div class="card-body text-center">
+                        <h4 class="text-primary" id="total-resolvers">0</h4>
+                        <p class="mb-0">Total Team Members</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card stats-card">
+                    <div class="card-body text-center">
+                        <h4 class="text-success" id="active-days">0</h4>
+                        <p class="mb-0">Active Days</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card stats-card">
+                    <div class="card-body text-center">
+                        <h4 class="text-warning" id="total-leaves">0</h4>
+                        <p class="mb-0">Leave Requests</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Shift Information -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5><i class="fas fa-info-circle"></i> Shift Information</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 text-center">
+                                <h6><strong>Morning Shift</strong></h6>
+                                <p>8:00 AM - 5:00 PM</p>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <h6><strong>Afternoon Shift</strong></h6>
+                                <p>12:00 PM - 9:00 PM</p>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <h6><strong>Weekly Schedule</strong></h6>
+                                <p>Tuesday - Saturday<br><small class="text-muted">Sunday & Monday OFF</small></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="team-roster.js"></script>
+</body>
+</html>

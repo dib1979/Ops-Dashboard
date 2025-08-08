@@ -1,0 +1,355 @@
+/* Custom Styles for Ops360 Dashboard */
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f8f9fa;
+}
+
+.navbar-brand {
+    font-weight: bold;
+    font-size: 1.5rem;
+}
+
+.page-content {
+    min-height: calc(100vh - 80px);
+}
+
+.card {
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+}
+
+.card-header {
+    background: linear-gradient(45deg, #007bff, #6c757d);
+    color: white;
+    border-radius: 10px 10px 0 0 !important;
+    font-weight: bold;
+}
+
+.nav-link {
+    margin: 0 5px;
+    border-radius: 5px;
+    transition: all 0.3s ease;
+}
+
+.nav-link:hover {
+    background-color: rgba(255,255,255,0.2);
+    transform: translateY(-2px);
+}
+
+.btn {
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+
+.table {
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.table th {
+    background: linear-gradient(45deg, #007bff, #6c757d);
+    color: white;
+    border: none;
+}
+
+/* Enhanced Heatmap Styling */
+.heatmap-container {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    margin: 20px 0;
+}
+
+.heatmap-title {
+    text-align: center;
+    margin-bottom: 25px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #495057;
+}
+
+.heatmap-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+}
+
+.heatmap-hours-header {
+    display: flex;
+    margin-left: 120px;
+    margin-bottom: 10px;
+    gap: 2px;
+}
+
+.hour-label {
+    width: 35px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: bold;
+    color: #6c757d;
+    padding: 5px 2px;
+}
+
+.heatmap-day-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin: 2px 0;
+}
+
+.day-label {
+    width: 110px;
+    text-align: right;
+    font-weight: 600;
+    font-size: 13px;
+    color: #495057;
+    padding-right: 10px;
+}
+
+.heatmap-cell {
+    width: 35px;
+    height: 35px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    border: 2px solid transparent;
+}
+
+.heatmap-cell:hover {
+    transform: scale(1.15);
+    z-index: 100;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    border-color: #007bff;
+}
+
+/* Enhanced color scheme */
+.heatmap-low { 
+    background: linear-gradient(135deg, #e8f5e8 0%, #d4edda 100%);
+    color: #155724;
+    border-left: 4px solid #28a745;
+}
+
+.heatmap-medium { 
+    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+    color: #856404;
+    border-left: 4px solid #ffc107;
+}
+
+.heatmap-high { 
+    background: linear-gradient(135deg, #ffe6cc 0%, #ffb366 100%);
+    color: #8b4513;
+    border-left: 4px solid #fd7e14;
+}
+
+.heatmap-very-high { 
+    background: linear-gradient(135deg, #ffcccc 0%, #ff9999 100%);
+    color: #721c24;
+    border-left: 4px solid #dc3545;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    50% { box-shadow: 0 4px 15px rgba(220, 53, 69, 0.4); }
+    100% { box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+}
+
+.heatmap-legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 25px;
+    gap: 25px;
+    padding: 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 15px;
+    border-radius: 20px;
+    background: #f8f9fa;
+    transition: all 0.3s ease;
+}
+
+.legend-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.legend-color {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+.legend-text {
+    font-weight: 600;
+    font-size: 14px;
+    color: #495057;
+}
+
+/* Responsive design for heatmap */
+@media (max-width: 768px) {
+    .heatmap-container {
+        padding: 15px;
+    }
+    
+    .heatmap-cell {
+        width: 28px;
+        height: 28px;
+        font-size: 10px;
+    }
+    
+    .day-label {
+        width: 80px;
+        font-size: 12px;
+    }
+    
+    .hour-label {
+        width: 28px;
+        font-size: 9px;
+    }
+    
+    .heatmap-hours-header {
+        margin-left: 90px;
+    }
+    
+    .heatmap-legend {
+        gap: 15px;
+    }
+}
+
+.filter-checkbox {
+    margin: 5px 10px 5px 0;
+}
+
+.status-badge {
+    padding: 4px 8px;
+    border-radius: 15px;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.status-excellent { background-color: #d4edda; color: #155724; }
+.status-good { background-color: #cce5ff; color: #004085; }
+.status-warning { background-color: #fff3cd; color: #856404; }
+.status-poor { background-color: #f8d7da; color: #721c24; }
+
+.loading {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(255,255,255,.3);
+    border-radius: 50%;
+    border-top-color: #fff;
+    animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.chart-container {
+    position: relative;
+    height: 400px;
+    margin: 20px 0;
+}
+
+.summary-stats {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+.recommendation-item {
+    background: #f8f9fa;
+    padding: 15px;
+    margin: 10px 0;
+    border-left: 4px solid #007bff;
+    border-radius: 5px;
+}
+
+.data-preview {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid #dee2e6;
+    border-radius: 5px;
+}
+
+.upload-area {
+    border: 2px dashed #007bff;
+    border-radius: 10px;
+    padding: 40px;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.upload-area:hover {
+    background-color: #f0f8ff;
+    border-color: #0056b3;
+}
+
+.metric-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px;
+    padding: 20px;
+    text-align: center;
+}
+
+.metric-value {
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.metric-label {
+    font-size: 0.9rem;
+    opacity: 0.9;
+}
+
+@media (max-width: 768px) {
+    .navbar-nav {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .nav-link {
+        text-align: center;
+        margin: 2px 0;
+    }
+    
+    .card {
+        margin-bottom: 15px;
+    }
+}

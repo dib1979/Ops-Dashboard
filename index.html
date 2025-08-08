@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ops360: Incident Trends & Agent Efficiency Dashboard</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#"><i class="fas fa-chart-line"></i> Ops360 Dashboard</a>
+            <div class="navbar-nav">
+                <button class="nav-link btn btn-link text-white" onclick="showPage('upload')">
+                    <i class="fas fa-upload"></i> Upload Data
+                </button>
+                <button class="nav-link btn btn-link text-white" onclick="showPage('operations')">
+                    <i class="fas fa-chart-bar"></i> Operations Summary
+                </button>
+                <button class="nav-link btn btn-link text-white" onclick="showPage('heatmap')">
+                    <i class="fas fa-fire"></i> Resource Heatmap
+                </button>
+                <button class="nav-link btn btn-link text-white" onclick="showPage('roster')">
+                    <i class="fas fa-users"></i> Roster Analysis
+                </button>
+                <button class="nav-link btn btn-link text-white" onclick="showPage('towers')">
+                    <i class="fas fa-building"></i> Tower Analysis
+                </button>
+                <button class="nav-link btn btn-link text-white" onclick="showPage('sla')">
+                    <i class="fas fa-clock"></i> SLA Summary
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page 1: Data Upload -->
+    <div id="upload-page" class="page-content container mt-4">
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h4><i class="fas fa-upload"></i> CSV Data Upload</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="csvFile" class="form-label">Select CSV File</label>
+                            <input type="file" class="form-control" id="csvFile" accept=".csv" onchange="handleFileUpload(event)">
+                        </div>
+                        <button class="btn btn-success" onclick="processData()">
+                            <i class="fas fa-cogs"></i> Process Data
+                        </button>
+                        <div id="upload-status" class="mt-3"></div>
+                        <div id="data-preview" class="mt-3"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5><i class="fas fa-info-circle"></i> Data Fields Description</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item"><strong>month:</strong> Incident occurrence month</li>
+                            <li class="list-group-item"><strong>Region:</strong> Geographical region of the incident</li>
+                            <li class="list-group-item"><strong>tower_name:</strong> Service tower handling the incident</li>
+                            <li class="list-group-item"><strong>sn_priority:</strong> ServiceNow priority level</li>
+                            <li class="list-group-item"><strong>resolved_by_name:</strong> Name of the resolver</li>
+                            <li class="list-group-item"><strong>bem_user:</strong> Business entity (osmosys or USER)</li>
+                            <li class="list-group-item"><strong>Category:</strong> Incident category classification</li>
+                            <li class="list-group-item"><strong>date_received:</strong> Date when incident was received</li>
+                            <li class="list-group-item"><strong>sn_opened_at:</strong> ServiceNow ticket creation timestamp</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page 2: Operations Summary -->
+    <div id="operations-page" class="page-content container mt-4" style="display:none;">
+        <div class="row mb-4">
+            <div class="col-12">
+                <h2><i class="fas fa-chart-bar"></i> Operations Summary</h2>
+                <div id="current-month-synopsis" class="alert alert-info"></div>
+            </div>
+        </div>
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body">
+                        <h5>Average Incidents/Month</h5>
+                        <h3 id="avg-incidents">0</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body">
+                        <h5>Average User %</h5>
+                        <h3 id="avg-user-pct">0%</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body">
+                        <h5>Average Osmosys %</h5>
+                        <h3 id="avg-osmosys-pct">0%</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body">
+                        <h5>Total Incidents</h5>
+                        <h3 id="total-incidents">0</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">Monthly Incident Trend</div>
+                    <div class="card-body">
+                        <canvas id="monthly-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">User vs Osmosys Monthly Trend</div>
+                    <div class="card-body">
+                        <canvas id="stacked-bar-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page 3: Resource Availability Heatmap -->
+    <div id="heatmap-page" class="page-content container mt-4" style="display:none;">
+        <div class="row">
+            <div class="col-12">
+                <h2><i class="fas fa-fire"></i> Resource Availability Analysis</h2>
+            </div>
+        </div>
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">Incident Volume Heat Map (Day vs Hour)</div>
+                    <div class="card-body">
+                        <div id="heatmap-container"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">Weekly Resource Allocation Recommendations</div>
+                    <div class="card-body">
+                        <div id="resource-recommendations"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">6-Month Incident Forecast</div>
+                    <div class="card-body">
+                        <canvas id="forecast-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page 4: Roster Analysis -->
+    <div id="roster-page" class="page-content container mt-4" style="display:none;">
+        <div class="row">
+            <div class="col-12">
+                <h2><i class="fas fa-users"></i> Roster Analysis</h2>
+            </div>
+        </div>
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card bg-primary text-white">
+                    <div class="card-body">
+                        <h5>Total Incidents (6 Months)</h5>
+                        <h3>5,877</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-success text-white">
+                    <div class="card-body">
+                        <h5>Unique Resources</h5>
+                        <h3 id="unique-resources">0</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-info text-white">
+                    <div class="card-body">
+                        <h5>Recommended FTEs</h5>
+                        <h3 id="recommended-ftes">0</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Daily Incident Distribution Chart -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">Daily Incident Distribution</div>
+                    <div class="card-body">
+                        <canvas id="daily-distribution-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Resource Utilization Pattern -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">Resource Utilization Pattern</div>
+                    <div class="card-body">
+                        <div id="roster-pattern"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page 5: Tower Analysis -->
+    <div id="towers-page" class="page-content container mt-4" style="display:none;">
+        <div class="row">
+            <div class="col-12">
+                <h2><i class="fas fa-building"></i> Tower Wise Analysis</h2>
+                <div class="mb-3">
+                    <select id="tower-select" class="form-select" onchange="updateTowerAnalysis()">
+                        <option value="">Select Tower</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">Monthly Incident Trend</div>
+                    <div class="card-body">
+                        <canvas id="tower-monthly-trend"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">User vs Osmosys Trend</div>
+                    <div class="card-body">
+                        <canvas id="tower-stacked-bar"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Issue Categories Monthly Trend -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">Issue Categories Monthly Trend</div>
+                    <div class="card-body">
+                        <div id="category-filters" class="mb-3"></div>
+                        <canvas id="category-trend-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Resolvers Performance -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">Resolvers Monthly Performance Trend</div>
+                    <div class="card-body">
+                        <div id="resolver-filters" class="mb-3"></div>
+                        <canvas id="resolver-trend-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page 6: SLA Summary -->
+    <div id="sla-page" class="page-content container mt-4" style="display:none;">
+        <div class="row">
+            <div class="col-12">
+                <h2><i class="fas fa-clock"></i> SLA Summary</h2>
+            </div>
+        </div>
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body">
+                        <h5>Average SLA (mins)</h5>
+                        <h3 id="avg-sla">0</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body">
+                        <h5>Target SLA (mins)</h5>
+                        <h3>240</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body">
+                        <h5>Achievement %</h5>
+                        <h3 id="sla-achievement">0%</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body">
+                        <h5>Target Achievement</h5>
+                        <h3>90%</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">SLA Distribution</div>
+                    <div class="card-body">
+                        <canvas id="sla-distribution-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">Monthly SLA Trend</div>
+                    <div class="card-body">
+                        <canvas id="sla-trend-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">SLA Performance by Tower</div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="sla-table">
+                                <thead>
+                                    <tr>
+                                        <th>Tower</th>
+                                        <th>Avg SLA (mins)</th>
+                                        <th>Total Incidents</th>
+                                        <th>Within Target</th>
+                                        <th>Achievement %</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="dashboard.js"></script>
+</body>
+</html>
