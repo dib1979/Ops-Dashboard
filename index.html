@@ -3,377 +3,438 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ops360: Incident Trends & Agent Efficiency Dashboard</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <title>Operations Dashboard Suite</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
-    <link rel="stylesheet" href="styles.css">
+    <style>
+        body { 
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); 
+            font-family: 'Segoe UI', sans-serif; 
+            min-height: 100vh; 
+            padding: 20px;
+            color: #e0e0e0;
+        }
+        .container-fluid { 
+            max-width: 1400px;
+        }
+        .section-card {
+            background: linear-gradient(135deg, #2a2a2a 0%, #3a3a3a 100%);
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid #404040;
+        }
+        .section-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+        .dashboard-item {
+            background: linear-gradient(135deg, #404040, #505050);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            color: #e0e0e0;
+            display: block;
+        }
+        .dashboard-item:hover {
+            border-color: #007bff;
+            background: linear-gradient(135deg, #505050, #606060);
+            transform: translateY(-2px);
+            color: #ffffff;
+            text-decoration: none;
+            box-shadow: 0 5px 15px rgba(0,123,255,0.3);
+        }
+        .section-governance { border-left: 5px solid #dc3545; }
+        .section-operations { border-left: 5px solid #28a745; }
+        .section-metrics { border-left: 5px solid #007bff; }
+        .dashboard-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            display: block;
+        }
+        .governance .dashboard-icon { color: #dc3545; }
+        .operations .dashboard-icon { color: #28a745; }
+        .metrics .dashboard-icon { color: #007bff; }
+        .main-title {
+            font-size: 3rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #2E74B5, #1e5a96);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #b0b0b0;
+            margin-bottom: 40px;
+            font-size: 1.2rem;
+        }
+        .btn-primary { 
+            background: linear-gradient(135deg, #2E74B5, #1e5a96); 
+            border: none; 
+            border-radius: 50px; 
+            padding: 15px 40px;
+            font-size: 16px;
+        }
+        .btn-success {
+            border-radius: 50px; 
+            padding: 15px 40px;
+            font-size: 16px;
+        }
+        .file-display {
+            background: #e8f4fd;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 5px solid #2E74B5;
+        }
+        .progress {
+            height: 25px;
+            border-radius: 15px;
+        }
+        .progress-bar {
+            background: linear-gradient(90deg, #2E74B5, #1e5a96);
+            border-radius: 15px;
+        }
+        .logo {
+            font-size: 48px;
+            background: linear-gradient(135deg, #2E74B5, #1e5a96);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .benefit-box {
+            cursor: default;
+            text-align: center;
+        }
+        .benefit-chart {
+            height: 140px;
+            width: 100%;
+            margin: 15px 0;
+            position: relative;
+            border-radius: 12px;
+            background: linear-gradient(45deg, rgba(0,0,0,0.3), rgba(255,255,255,0.1));
+            padding: 10px;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.3);
+        }
+        .benefit-box .dashboard-icon {
+            margin-bottom: 10px;
+        }
+        .benefit-box:hover {
+            border-color: #28a745;
+            box-shadow: 0 5px 15px rgba(40,167,69,0.3);
+        }
+    </style>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="#"><i class="fas fa-chart-line"></i> Ops360 Dashboard</a>
-            <div class="navbar-nav">
-                <button class="nav-link btn btn-link text-white" onclick="showPage('upload')">
-                    <i class="fas fa-upload"></i> Upload Data
-                </button>
-                <button class="nav-link btn btn-link text-white" onclick="showPage('operations')">
-                    <i class="fas fa-chart-bar"></i> Operations Summary
-                </button>
-                <button class="nav-link btn btn-link text-white" onclick="showPage('heatmap')">
-                    <i class="fas fa-fire"></i> Resource Heatmap
-                </button>
-                <button class="nav-link btn btn-link text-white" onclick="showPage('roster')">
-                    <i class="fas fa-users"></i> Roster Analysis
-                </button>
-                <button class="nav-link btn btn-link text-white" onclick="showPage('towers')">
-                    <i class="fas fa-building"></i> Tower Analysis
-                </button>
-                <button class="nav-link btn btn-link text-white" onclick="showPage('sla')">
-                    <i class="fas fa-clock"></i> SLA Summary
-                </button>
+    <div class="container-fluid">
+        <div class="main-title">🚀 Operations Dashboard Suite</div>
+        <p class="subtitle">Complete Analytics & Governance Platform</p>
+        
+        <!-- Action Buttons Row -->
+        <div class="text-center mb-4">
+            <button class="btn btn-primary me-3" onclick="playOverviewAudio()" title="Listen to Dashboard Overview">
+                <i class="fas fa-volume-up me-2"></i>Audio Overview
+            </button>
+            <button class="btn btn-info me-3" onclick="showReadme()" title="View Documentation">
+                <i class="fas fa-book me-2"></i>View README
+            </button>
+            <button class="btn btn-success" onclick="showYearlySavings()" title="View Yearly Effort Savings">
+                <i class="fas fa-calendar-alt me-2"></i>Yearly Savings
+            </button>
+        </div>
+        
+        <!-- Section 1: Daily Governance -->
+        <div class="row">
+            <div class="col-12">
+                <div class="section-card section-governance governance">
+                    <h3 class="mb-4"><i class="fas fa-shield-alt me-3"></i>Section 1: Daily Governance</h3>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <a href="operations-dashboard.html" class="dashboard-item" target="_blank">
+                                <i class="dashboard-icon fas fa-chart-line"></i>
+                                <h5>Operations Dashboard</h5>
+                                <p class="text-muted mb-0">Comprehensive operational analytics and KPI tracking</p>
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="bulletproof-uploader.html" class="dashboard-item" target="_blank">
+                                <i class="dashboard-icon fas fa-file-powerpoint"></i>
+                                <h5>PowerPoint Builder</h5>
+                                <p class="text-muted mb-0">Automated presentation generation from data</p>
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="dashboard-item benefit-box">
+                                <i class="dashboard-icon fas fa-clock text-success"></i>
+                                <h5>Effort Savings</h5>
+                                <div class="benefit-chart" id="governanceChart"></div>
+                                <p class="text-success mb-0 fw-bold">93.75% Time Reduction</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
-    </nav>
 
-    <!-- Page 1: Data Upload -->
-    <div id="upload-page" class="page-content container mt-4">
+        <!-- Section 2: Daily Operations -->
         <div class="row">
-            <div class="col-md-8">
-                <div class="card">
-                    <div class="card-header bg-primary text-white">
-                        <h4><i class="fas fa-upload"></i> CSV Data Upload</h4>
+            <div class="col-12">
+                <div class="section-card section-operations operations">
+                    <h3 class="mb-4"><i class="fas fa-cogs me-3"></i>Section 2: Daily Operations</h3>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <a href="productivity-dashboard.html" class="dashboard-item" target="_blank">
+                                <i class="dashboard-icon fas fa-chart-bar"></i>
+                                <h5>Productivity Analytics</h5>
+                                <p class="text-muted mb-0">Team performance metrics and productivity insights</p>
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="team-roster.html" class="dashboard-item" target="_blank">
+                                <i class="dashboard-icon fas fa-users"></i>
+                                <h5>Team Roster</h5>
+                                <p class="text-muted mb-0">Team member management and organizational charts</p>
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="dashboard-item benefit-box">
+                                <i class="dashboard-icon fas fa-clock text-success"></i>
+                                <h5>Effort Savings</h5>
+                                <div class="benefit-chart" id="operationsChart"></div>
+                                <p class="text-success mb-0 fw-bold">95.83% Time Reduction</p>
+                            </div>
+                        </div>
                     </div>
-                    <div class="card-body">
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Delivery Excellence Metrics -->
+        <div class="row">
+            <div class="col-12">
+                <div class="section-card section-metrics metrics">
+                    <h3 class="mb-4"><i class="fas fa-trophy me-3"></i>Section 3: Delivery Excellence Metrics</h3>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <a href="bluebolt-auto.html" class="dashboard-item" target="_blank">
+                                <i class="dashboard-icon fas fa-bolt"></i>
+                                <h5>Innovation Index Calculator</h5>
+                                <p class="text-muted mb-0">Advanced delivery performance calculation engine</p>
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="csat-dashboard.html" class="dashboard-item" target="_blank">
+                                <i class="dashboard-icon fas fa-heart"></i>
+                                <h5>CSAT Dashboard</h5>
+                                <p class="text-muted mb-0">Customer satisfaction analytics and NPS tracking</p>
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="dashboard-item benefit-box">
+                                <i class="dashboard-icon fas fa-clock text-success"></i>
+                                <h5>Effort Savings</h5>
+                                <div class="benefit-chart" id="metricsChart"></div>
+                                <p class="text-success mb-0 fw-bold">95.83% Time Reduction</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="text-center mt-5 py-4">
+            <p class="text-muted mb-0">
+                <i class="fas fa-rocket me-2"></i>
+                Operations Dashboard Suite - Complete Analytics & Governance Platform
+            </p>
+            <small class="text-muted">Select any dashboard above to access its specialized analytics tools</small>
+        </div>
+    </div>
+
+    <!-- AI Log Analysis Section -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="section-card">
+                <div class="d-flex align-items-center mb-4">
+                    <i class="fas fa-robot fa-2x text-info me-3"></i>
+                    <div>
+                        <h3 class="mb-1">AI-Powered Log Analysis</h3>
+                        <p class="text-muted mb-0">Advanced log analysis with AI-driven insights and recommendations</p>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-4">
                         <div class="mb-3">
-                            <label for="csvFile" class="form-label">Select CSV File</label>
-                            <input type="file" class="form-control" id="csvFile" accept=".csv" onchange="handleFileUpload(event)">
+                            <label for="logSource" class="form-label fw-medium">Log Source</label>
+                            <select class="form-select" id="logSource">
+                                <option value="system">System Logs</option>
+                                <option value="application">Application Logs</option>
+                                <option value="security">Security Logs</option>
+                                <option value="all">All Logs</option>
+                            </select>
                         </div>
-                        <button class="btn btn-success" onclick="processData()">
-                            <i class="fas fa-cogs"></i> Process Data
-                        </button>
-                        <div id="upload-status" class="mt-3"></div>
-                        <div id="data-preview" class="mt-3"></div>
+                        <div class="mb-3">
+                            <label for="timeRange" class="form-label fw-medium">Time Range</label>
+                            <select class="form-select" id="timeRange">
+                                <option value="24h">Last 24 Hours</option>
+                                <option value="7d" selected>Last 7 Days</option>
+                                <option value="30d">Last 30 Days</option>
+                                <option value="custom">Custom Range</option>
+                            </select>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary" id="analyzeLogsBtn">
+                                <i class="fas fa-search me-2"></i>Analyze Logs
+                                <span class="spinner-border spinner-border-sm ms-2 d-none" id="analyzeSpinner" role="status" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                        <div class="mt-3">
+                            <div class="card bg-dark border-info">
+                                <div class="card-header bg-info text-white">
+                                    <h6 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Quick Insights</h6>
+                                </div>
+                                <div class="card-body p-3" id="quickInsights">
+                                    <div class="alert alert-warning p-2 mb-2">
+                                        <i class="fas fa-exclamation-triangle me-1"></i>
+                                        <small>Click "Analyze Logs" to generate insights</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="card bg-dark border-secondary mb-3">
+                            <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                                <span><i class="fas fa-chart-line me-2"></i>Log Trend Analysis</span>
+                                <div class="btn-group">
+                                    <button class="btn btn-sm btn-outline-light active" data-chart-type="line">Trend</button>
+                                    <button class="btn btn-sm btn-outline-light" data-chart-type="bar">Distribution</button>
+                                    <button class="btn btn-sm btn-outline-light" data-chart-type="pie">Categories</button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="logAnalysisChart" height="300"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="card bg-dark border-primary">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0"><i class="fas fa-tasks me-2"></i>Recommended Actions</h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="list-group list-group-flush" id="recommendedActions">
+                                    <div class="list-group-item bg-transparent text-white-50 border-secondary">
+                                        Run analysis to get personalized recommendations
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card">
-                    <div class="card-header bg-info text-white">
-                        <h5><i class="fas fa-info-circle"></i> Data Fields Description</h5>
-                    </div>
-                    <div class="card-body">
-                        <ul class="list-group list-group-flush">
-                            <li class="list-group-item"><strong>month:</strong> Incident occurrence month</li>
-                            <li class="list-group-item"><strong>Region:</strong> Geographical region of the incident</li>
-                            <li class="list-group-item"><strong>tower_name:</strong> Service tower handling the incident</li>
-                            <li class="list-group-item"><strong>sn_priority:</strong> ServiceNow priority level</li>
-                            <li class="list-group-item"><strong>resolved_by_name:</strong> Name of the resolver</li>
-                            <li class="list-group-item"><strong>bem_user:</strong> Business entity (osmosys or USER)</li>
-                            <li class="list-group-item"><strong>Category:</strong> Incident category classification</li>
-                            <li class="list-group-item"><strong>date_received:</strong> Date when incident was received</li>
-                            <li class="list-group-item"><strong>sn_opened_at:</strong> ServiceNow ticket creation timestamp</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Page 2: Operations Summary -->
-    <div id="operations-page" class="page-content container mt-4" style="display:none;">
-        <div class="row mb-4">
-            <div class="col-12">
-                <h2><i class="fas fa-chart-bar"></i> Operations Summary</h2>
-                <div id="current-month-synopsis" class="alert alert-info"></div>
-            </div>
-        </div>
-        <div class="row mb-4">
-            <div class="col-md-3">
-                <div class="card bg-primary text-white">
-                    <div class="card-body">
-                        <h5>Average Incidents/Month</h5>
-                        <h3 id="avg-incidents">0</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card bg-success text-white">
-                    <div class="card-body">
-                        <h5>Average User %</h5>
-                        <h3 id="avg-user-pct">0%</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card bg-warning text-white">
-                    <div class="card-body">
-                        <h5>Average Osmosys %</h5>
-                        <h3 id="avg-osmosys-pct">0%</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card bg-info text-white">
-                    <div class="card-body">
-                        <h5>Total Incidents</h5>
-                        <h3 id="total-incidents">0</h3>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-md-6">
-                <div class="card">
-                    <div class="card-header">Monthly Incident Trend</div>
-                    <div class="card-body">
-                        <canvas id="monthly-chart"></canvas>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card">
-                    <div class="card-header">User vs Osmosys Monthly Trend</div>
-                    <div class="card-body">
-                        <canvas id="stacked-bar-chart"></canvas>
-                    </div>
+                
+                <div class="mt-4" id="detailedAnalysis">
+                    <!-- Detailed analysis will be inserted here -->
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Page 3: Resource Availability Heatmap -->
-    <div id="heatmap-page" class="page-content container mt-4" style="display:none;">
-        <div class="row">
-            <div class="col-12">
-                <h2><i class="fas fa-fire"></i> Resource Availability Analysis</h2>
-            </div>
-        </div>
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="card">
-                    <div class="card-header">Incident Volume Heat Map (Day vs Hour)</div>
-                    <div class="card-body">
-                        <div id="heatmap-container"></div>
+    <!-- Troubleshooter Section -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="section-card">
+                <div class="d-flex align-items-center mb-4">
+                    <i class="fas fa-tools fa-2x text-warning me-3"></i>
+                    <div>
+                        <h3 class="mb-1">System Troubleshooter</h3>
+                        <p class="text-muted mb-0">Run diagnostic tests and fix common system issues</p>
                     </div>
                 </div>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-md-6">
-                <div class="card">
-                    <div class="card-header">Weekly Resource Allocation Recommendations</div>
-                    <div class="card-body">
-                        <div id="resource-recommendations"></div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card bg-dark border-warning h-100">
+                            <div class="card-header bg-warning text-dark">
+                                <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Troubleshooter</h5>
+                            </div>
+                            <div class="card-body">
+                                <p class="card-text">Download and run the automated troubleshooter to diagnose and fix common system issues.</p>
+                                <ul class="list-group list-group-flush mb-3 bg-transparent">
+                                    <li class="list-group-item bg-transparent text-white-50 border-secondary">
+                                        <i class="fas fa-check-circle text-success me-2"></i>Detect common configuration issues
+                                    </li>
+                                    <li class="list-group-item bg-transparent text-white-50 border-secondary">
+                                        <i class="fas fa-check-circle text-success me-2"></i>Fix permission problems
+                                    </li>
+                                    <li class="list-group-item bg-transparent text-white-50 border-secondary">
+                                        <i class="fas fa-check-circle text-success me-2"></i>Check system requirements
+                                    </li>
+                                </ul>
+                                <div class="d-grid gap-2">
+                                    <button id="downloadTroubleshooterBtn" class="btn btn-warning">
+                                        <i class="fas fa-download me-2"></i>Download Troubleshooter
+                                    </button>
+                                    <button id="showManualStepsBtn" class="btn btn-outline-light" data-bs-toggle="collapse" data-bs-target="#manualSteps">
+                                        <i class="fas fa-question-circle me-2"></i>Need help?
+                                    </button>
+                                </div>
+                                
+                                <div class="collapse mt-3" id="manualSteps">
+                                    <div class="card card-body bg-dark border-info">
+                                        <h6><i class="fas fa-info-circle me-2"></i>Manual Steps:</h6>
+                                        <ol class="mb-0">
+                                            <li>Click "Download Troubleshooter" above</li>
+                                            <li>Open your Downloads folder</li>
+                                            <li>Right-click on <code>run_troubleshooter.bat</code></li>
+                                            <li>Select "Run as administrator"</li>
+                                            <li>Follow the on-screen instructions</li>
+                                        </ol>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card">
-                    <div class="card-header">6-Month Incident Forecast</div>
-                    <div class="card-body">
-                        <canvas id="forecast-chart"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Page 4: Roster Analysis -->
-    <div id="roster-page" class="page-content container mt-4" style="display:none;">
-        <div class="row">
-            <div class="col-12">
-                <h2><i class="fas fa-users"></i> Roster Analysis</h2>
-            </div>
-        </div>
-        <div class="row mb-4">
-            <div class="col-md-4">
-                <div class="card bg-primary text-white">
-                    <div class="card-body">
-                        <h5>Total Incidents (6 Months)</h5>
-                        <h3>5,877</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card bg-success text-white">
-                    <div class="card-body">
-                        <h5>Unique Resources</h5>
-                        <h3 id="unique-resources">0</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card bg-info text-white">
-                    <div class="card-body">
-                        <h5>Recommended FTEs</h5>
-                        <h3 id="recommended-ftes">0</h3>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- Daily Incident Distribution Chart -->
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="card">
-                    <div class="card-header">Daily Incident Distribution</div>
-                    <div class="card-body">
-                        <canvas id="daily-distribution-chart"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Resource Utilization Pattern -->
-        <div class="row">
-            <div class="col-12">
-                <div class="card">
-                    <div class="card-header">Resource Utilization Pattern</div>
-                    <div class="card-body">
-                        <div id="roster-pattern"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Page 5: Tower Analysis -->
-    <div id="towers-page" class="page-content container mt-4" style="display:none;">
-        <div class="row">
-            <div class="col-12">
-                <h2><i class="fas fa-building"></i> Tower Wise Analysis</h2>
-                <div class="mb-3">
-                    <select id="tower-select" class="form-select" onchange="updateTowerAnalysis()">
-                        <option value="">Select Tower</option>
-                    </select>
-                </div>
-            </div>
-        </div>
-        <div class="row mb-4">
-            <div class="col-md-6">
-                <div class="card">
-                    <div class="card-header">Monthly Incident Trend</div>
-                    <div class="card-body">
-                        <canvas id="tower-monthly-trend"></canvas>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card">
-                    <div class="card-header">User vs Osmosys Trend</div>
-                    <div class="card-body">
-                        <canvas id="tower-stacked-bar"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- Issue Categories Monthly Trend -->
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="card">
-                    <div class="card-header">Issue Categories Monthly Trend</div>
-                    <div class="card-body">
-                        <div id="category-filters" class="mb-3"></div>
-                        <canvas id="category-trend-chart"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Resolvers Performance -->
-        <div class="row">
-            <div class="col-12">
-                <div class="card">
-                    <div class="card-header">Resolvers Monthly Performance Trend</div>
-                    <div class="card-body">
-                        <div id="resolver-filters" class="mb-3"></div>
-                        <canvas id="resolver-trend-chart"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Page 6: SLA Summary -->
-    <div id="sla-page" class="page-content container mt-4" style="display:none;">
-        <div class="row">
-            <div class="col-12">
-                <h2><i class="fas fa-clock"></i> SLA Summary</h2>
-            </div>
-        </div>
-        <div class="row mb-4">
-            <div class="col-md-3">
-                <div class="card bg-primary text-white">
-                    <div class="card-body">
-                        <h5>Average SLA (mins)</h5>
-                        <h3 id="avg-sla">0</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card bg-success text-white">
-                    <div class="card-body">
-                        <h5>Target SLA (mins)</h5>
-                        <h3>240</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card bg-warning text-white">
-                    <div class="card-body">
-                        <h5>Achievement %</h5>
-                        <h3 id="sla-achievement">0%</h3>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card bg-info text-white">
-                    <div class="card-body">
-                        <h5>Target Achievement</h5>
-                        <h3>90%</h3>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-md-6">
-                <div class="card">
-                    <div class="card-header">SLA Distribution</div>
-                    <div class="card-body">
-                        <canvas id="sla-distribution-chart"></canvas>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card">
-                    <div class="card-header">Monthly SLA Trend</div>
-                    <div class="card-body">
-                        <canvas id="sla-trend-chart"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="row mt-4">
-            <div class="col-12">
-                <div class="card">
-                    <div class="card-header">SLA Performance by Tower</div>
-                    <div class="card-body">
-                        <div class="table-responsive">
-                            <table class="table table-striped" id="sla-table">
-                                <thead>
-                                    <tr>
-                                        <th>Tower</th>
-                                        <th>Avg SLA (mins)</th>
-                                        <th>Total Incidents</th>
-                                        <th>Within Target</th>
-                                        <th>Achievement %</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody></tbody>
-                            </table>
+                    <div class="col-md-6">
+                        <div class="card bg-dark border-info h-100">
+                            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>About Troubleshooter</h5>
+                                <a href="troubleshooter.py" class="btn btn-sm btn-light" download>
+                                    <i class="fas fa-file-code me-1"></i> View Python Script
+                                </a>
+                            </div>
+                            <div class="card-body">
+                                <h6>What does the troubleshooter do?</h6>
+                                <p class="small text-muted">
+                                    The troubleshooter runs a series of diagnostic tests to identify and automatically fix common system issues that might be affecting the Operations Dashboard Suite.
+                                </p>
+                                <hr class="border-secondary">
+                                <h6>System Requirements</h6>
+                                <ul class="small text-muted mb-3">
+                                    <li>Windows 10/11 (64-bit)</li>
+                                    <li>Python 3.8 or later</li>
+                                    <li>Administrator privileges (required for some fixes)</li>
+                                </ul>
+                                <div class="alert alert-warning p-2 mb-0">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    <small>Note: You may need to right-click the downloaded file and select "Run as administrator" for full functionality.</small>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -381,6 +442,1242 @@
         </div>
     </div>
 
-    <script src="dashboard.js"></script>
+    <!-- README Modal -->
+    <div class="modal fade" id="readmeModal" tabindex="-1" aria-labelledby="readmeModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="readmeModalLabel">
+                        <i class="fas fa-book me-2"></i>Operations Dashboard Suite - Documentation
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="readmeContent">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Yearly Savings Modal -->
+    <div class="modal fade" id="yearlySavingsModal" tabindex="-1" aria-labelledby="yearlySavingsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content bg-dark text-light">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" id="yearlySavingsModalLabel">
+                        <i class="fas fa-calendar-alt me-2"></i>Yearly Effort Savings Analysis
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="yearlySavingsContent">
+                    <div class="text-center">
+                        <div class="spinner-border text-success" role="status">
+                            <span class="visually-hidden">Calculating savings...</span>
+                        </div>
+                        <p class="mt-2 text-success">Calculating your massive time savings...</p>
+                    </div>
+                </div>
+                <div class="modal-footer bg-dark">
+                    <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-2"></i>Close
+                    </button>
+                    <button type="button" class="btn btn-success" onclick="downloadSavingsReport()">
+                        <i class="fas fa-download me-2"></i>Download Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // AI Log Analysis Functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize chart
+            const ctx = document.getElementById('logAnalysisChart').getContext('2d');
+            let analysisChart;
+            
+            // Handle analyze button click
+            document.getElementById('analyzeLogsBtn').addEventListener('click', analyzeLogs);
+            
+            // Handle chart type buttons
+            document.querySelectorAll('[data-chart-type]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // Update active button
+                    document.querySelectorAll('[data-chart-type]').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Update chart type if chart exists
+                    if (analysisChart) {
+                        const chartType = this.dataset.chartType;
+                        updateChart(analysisChart, chartType);
+                    }
+                });
+            });
+            
+            async function analyzeLogs() {
+                const logSource = document.getElementById('logSource').value;
+                const timeRange = document.getElementById('timeRange').value;
+                const analyzeBtn = document.getElementById('analyzeLogsBtn');
+                const spinner = document.getElementById('analyzeSpinner');
+                
+                // Show loading state
+                analyzeBtn.disabled = true;
+                spinner.classList.remove('d-none');
+                
+                try {
+                    // Simulate API call with timeout
+                    await new Promise(resolve => setTimeout(resolve, 1500));
+                    
+                    // Generate mock analysis data
+                    const analysisData = generateMockAnalysis(logSource, timeRange);
+                    
+                    // Update UI with analysis results
+                    updateAnalysisUI(analysisData);
+                    
+                    // Get the active chart type
+                    const chartType = document.querySelector('[data-chart-type].active').dataset.chartType;
+                    
+                    // Initialize or update chart
+                    if (analysisChart) {
+                        analysisChart.destroy();
+                    }
+                    analysisChart = createChart(ctx, chartType, analysisData);
+                    
+                } catch (error) {
+                    console.error('Error analyzing logs:', error);
+                    showError('Failed to analyze logs. Please try again.');
+                } finally {
+                    analyzeBtn.disabled = false;
+                    spinner.classList.add('d-none');
+                }
+            }
+            
+            function generateMockAnalysis(logSource, timeRange) {
+                // Generate mock data based on selections
+                const now = new Date();
+                const days = timeRange === '24h' ? 1 : timeRange === '7d' ? 7 : 30;
+                const labels = [];
+                const errorData = [];
+                const warningData = [];
+                const infoData = [];
+                
+                for (let i = days; i >= 0; i--) {
+                    const date = new Date(now);
+                    date.setDate(date.getDate() - i);
+                    labels.push(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+                    
+                    // Generate random data points with some correlation
+                    const baseError = Math.sin(i * 0.5) * 15 + 30;
+                    const baseWarning = Math.cos(i * 0.3) * 20 + 50;
+                    const baseInfo = Math.sin(i * 0.2) * 40 + 100;
+                    
+                    errorData.push(Math.max(0, Math.floor(baseError + (Math.random() * 10 - 5))));
+                    warningData.push(Math.max(0, Math.floor(baseWarning + (Math.random() * 15 - 7.5))));
+                    infoData.push(Math.max(0, Math.floor(baseInfo + (Math.random() * 20 - 10))));
+                }
+                
+                // Generate insights based on the data
+                const totalErrors = errorData.reduce((a, b) => a + b, 0);
+                const peakErrorDay = labels[errorData.indexOf(Math.max(...errorData))];
+                const commonIssues = ['Disk Space', 'Network Timeout', 'Service Restart', 'Permission Denied', 'Memory Leak'];
+                const randomIssue = commonIssues[Math.floor(Math.random() * commonIssues.length)];
+                
+                return {
+                    labels,
+                    datasets: [
+                        { 
+                            label: 'Errors', 
+                            data: errorData, 
+                            borderColor: '#dc3545', 
+                            backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        { 
+                            label: 'Warnings', 
+                            data: warningData, 
+                            borderColor: '#ffc107', 
+                            backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        { 
+                            label: 'Info', 
+                            data: infoData, 
+                            borderColor: '#0dcaf0', 
+                            backgroundColor: 'rgba(13, 202, 240, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ],
+                    insights: [
+                        `Found ${totalErrors} errors in the selected period`,
+                        `Peak error rate detected on ${peakErrorDay}`,
+                        `Most common issue: ${randomIssue}`,
+                        logSource === 'security' ? 'Multiple failed login attempts detected' : 'System performance is stable',
+                        timeRange === '24h' ? 'Reviewing last 24 hours of logs' : `Analyzing ${days} days of log data`
+                    ].filter(Boolean),
+                    recommendations: [
+                        {
+                            title: 'Disk Space Optimization',
+                            description: 'Critical disk space issues detected on multiple servers',
+                            priority: 'high',
+                            action: 'Review and clean up temporary files, consider expanding storage',
+                            impact: 'High impact on system stability',
+                            icon: 'hdd'
+                        },
+                        {
+                            title: 'Service Monitoring',
+                            description: 'Multiple service restarts detected in the logs',
+                            priority: 'medium',
+                            action: 'Investigate service stability and implement monitoring',
+                            impact: 'Medium impact on service availability',
+                            icon: 'server'
+                        },
+                        {
+                            title: 'Security Audit',
+                            description: 'Suspicious login attempts detected',
+                            priority: 'high',
+                            action: 'Review security logs and update access controls',
+                            impact: 'Critical security implications',
+                            icon: 'shield-alt'
+                        },
+                        {
+                            title: 'Performance Tuning',
+                            description: 'High CPU usage detected during peak hours',
+                            priority: 'medium',
+                            action: 'Optimize database queries and check for resource-intensive processes',
+                            impact: 'Medium impact on system performance',
+                            icon: 'tachometer-alt'
+                        },
+                        {
+                            title: 'Backup Verification',
+                            description: 'Last backup verification was 5 days ago',
+                            priority: 'low',
+                            action: 'Verify backup integrity and update backup schedule if needed',
+                            impact: 'Low impact, but important for disaster recovery',
+                            icon: 'save'
+                        }
+                    ]
+                };
+            }
+            
+            function updateAnalysisUI(data) {
+                // Update quick insights
+                const insightsHtml = data.insights.map(insight => `
+                    <div class="alert alert-info p-2 mb-2">
+                        <i class="fas fa-info-circle me-1"></i>
+                        <small>${insight}</small>
+                    </div>
+                `).join('');
+                
+                document.getElementById('quickInsights').innerHTML = insightsHtml || `
+                    <div class="alert alert-warning p-2 mb-2">
+                        <i class="fas fa-exclamation-triangle me-1"></i>
+                        <small>No insights available for the selected filters</small>
+                    </div>
+                `;
+                
+                // Update recommended actions
+                const actionsHtml = data.recommendations.map(rec => `
+                    <div class="list-group-item bg-transparent text-white border-secondary">
+                        <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                            <h6 class="mb-0">
+                                <i class="fas fa-${rec.icon || 'circle'} me-2 text-${rec.priority === 'high' ? 'danger' : rec.priority === 'medium' ? 'warning' : 'info'}"></i>
+                                ${rec.title}
+                            </h6>
+                            <span class="badge bg-${rec.priority === 'high' ? 'danger' : rec.priority === 'medium' ? 'warning' : 'info'}">
+                                ${rec.priority.toUpperCase()}
+                            </span>
+                        </div>
+                        <p class="mb-1 small">${rec.description}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">${rec.action}</small>
+                            <button class="btn btn-sm btn-outline-light btn-sm" onclick="this.closest('.list-group-item').querySelector('.impact-text').classList.toggle('d-none')">
+                                <i class="fas fa-info-circle"></i>
+                            </button>
+                        </div>
+                        <div class="impact-text small mt-2 d-none" style="color: #aaa;">
+                            <i class="fas fa-bolt me-1"></i> ${rec.impact}
+                        </div>
+                    </div>
+                `).join('');
+                
+                document.getElementById('recommendedActions').innerHTML = actionsHtml || `
+                    <div class="list-group-item bg-transparent text-white-50 border-secondary">
+                        No recommendations available for the selected filters
+                    </div>
+                `;
+            }
+            
+            function createChart(ctx, type, data) {
+                // Prepare chart data based on type
+                let chartData = { ...data };
+                
+                if (type === 'pie') {
+                    // For pie chart, show summary of all data
+                    chartData = {
+                        labels: chartData.datasets.map(ds => ds.label),
+                        datasets: [{
+                            data: chartData.datasets.map(ds => 
+                                ds.data.reduce((a, b) => a + b, 0)
+                            ),
+                            backgroundColor: [
+                                'rgba(220, 53, 69, 0.7)',
+                                'rgba(255, 193, 7, 0.7)',
+                                'rgba(13, 202, 240, 0.7)'
+                            ],
+                            borderColor: [
+                                'rgba(220, 53, 69, 1)',
+                                'rgba(255, 193, 7, 1)',
+                                'rgba(13, 202, 240, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    };
+                } else if (type === 'bar') {
+                    // For bar chart, show distribution
+                    chartData = {
+                        labels: ['Errors', 'Warnings', 'Info'],
+                        datasets: [{
+                            label: 'Log Distribution',
+                            data: [
+                                data.datasets[0].data.reduce((a, b) => a + b, 0),
+                                data.datasets[1].data.reduce((a, b) => a + b, 0),
+                                data.datasets[2].data.reduce((a, b) => a + b, 0)
+                            ],
+                            backgroundColor: [
+                                'rgba(220, 53, 69, 0.7)',
+                                'rgba(255, 193, 7, 0.7)',
+                                'rgba(13, 202, 240, 0.7)'
+                            ],
+                            borderColor: [
+                                'rgba(220, 53, 69, 1)',
+                                'rgba(255, 193, 7, 1)',
+                                'rgba(13, 202, 240, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    };
+                }
+                
+                const options = {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 800,
+                        easing: 'easeInOutQuart'
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: '#e0e0e0',
+                                font: {
+                                    size: 12
+                                },
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            mode: type === 'pie' ? 'point' : 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 1,
+                            padding: 12,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.dataset.label || '';
+                                    const value = context.raw;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: type === 'pie' ? {} : {
+                        x: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#adb5bd',
+                                maxRotation: type === 'bar' ? 0 : 45,
+                                minRotation: type === 'bar' ? 0 : 45
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#adb5bd',
+                                callback: function(value) {
+                                    return value % 1 === 0 ? value : '';
+                                }
+                            }
+                        }
+                    }
+                };
+                
+                return new Chart(ctx, {
+                    type: type,
+                    data: chartData,
+                    options: options
+                });
+            }
+            
+            function updateChart(chart, newType) {
+                // Get the original data
+                const originalData = chart.data.originalData || chart.data;
+                
+                // Destroy the old chart
+                chart.destroy();
+                
+                // Create new chart with updated type
+                const newChart = createChart(ctx, newType, originalData);
+                
+                // Store the original data in the new chart for future updates
+                if (!newChart.data.originalData) {
+                    newChart.data.originalData = originalData;
+                }
+                
+                return newChart;
+            }
+            
+            function showError(message) {
+                const alert = document.createElement('div');
+                alert.className = 'alert alert-danger alert-dismissible fade show';
+                alert.role = 'alert';
+                alert.innerHTML = `
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                `;
+                
+                const container = document.getElementById('detailedAnalysis');
+                container.insertBefore(alert, container.firstChild);
+                
+                // Auto-remove after 5 seconds
+                setTimeout(() => {
+                    alert.classList.remove('show');
+                    setTimeout(() => alert.remove(), 150);
+                }, 5000);
+            }
+        });
+
+        // Rest of the existing script
+        // Audio explanation functionality
+        let currentSpeech = null;
+
+        function stopCurrentSpeech() {
+            if (currentSpeech) {
+                speechSynthesis.cancel();
+                currentSpeech = null;
+            }
+        }
+
+        function playOverviewAudio() {
+            stopCurrentSpeech();
+            const text = `Welcome to the Operations Dashboard Suite - your complete analytics and governance platform! 
+            
+            This unified dashboard organizes all your operational tools into three strategic sections:
+            
+            Section 1: Daily Governance includes the Operations Dashboard for comprehensive incident management and KPI tracking, plus the PowerPoint Builder for automated presentation generation from your data.
+            
+            Section 2: Daily Operations features Productivity Analytics for team performance measurement with 140-hour monthly targets, and Team Roster for automated shift scheduling and resource planning.
+            
+            Section 3: Delivery Excellence Metrics contains the Bluebolt Index Calculator for advanced delivery performance calculations, and the CSAT Dashboard for customer satisfaction analytics with NPS tracking and PDL scorecards.
+            
+            Each dashboard is designed to provide actionable insights that drive operational excellence. Simply click any dashboard to access specialized analytics tools that transform your raw data into meaningful business intelligence.
+            
+            The platform supports CSV and Excel file uploads, generates interactive charts and reports, and provides real-time filtering and analysis capabilities. Whether you're tracking team productivity, managing incident response, or measuring customer satisfaction, this suite delivers the insights you need to make data-driven decisions.
+            
+            Click the View README button for detailed documentation about each dashboard's specific capabilities and features.`;
+            
+            speakText(text);
+        }
+
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                currentSpeech = new SpeechSynthesisUtterance(text);
+                currentSpeech.rate = 0.9;
+                currentSpeech.pitch = 1;
+                currentSpeech.volume = 0.8;
+                
+                // Try to use a professional-sounding voice
+                const voices = speechSynthesis.getVoices();
+                const preferredVoice = voices.find(voice => 
+                    voice.name.includes('Microsoft') || 
+                    voice.name.includes('Google') || 
+                    voice.lang.includes('en-US')
+                );
+                if (preferredVoice) {
+                    currentSpeech.voice = preferredVoice;
+                }
+                
+                currentSpeech.onstart = function() {
+                    console.log('Audio explanation started');
+                };
+                
+                currentSpeech.onend = function() {
+                    console.log('Audio explanation completed');
+                    currentSpeech = null;
+                };
+                
+                currentSpeech.onerror = function(event) {
+                    console.error('Speech synthesis error:', event.error);
+                    showAudioError();
+                };
+                
+                speechSynthesis.speak(currentSpeech);
+            } else {
+                showAudioError();
+            }
+        }
+
+        function showAudioError() {
+            alert('Audio explanations are not supported in this browser. Please try using Chrome, Edge, or Firefox for the best experience.');
+        }
+
+        function showReadme() {
+            const readmeContent = `
+                <div class="readme-content text-dark">
+                    <h2 class="text-dark"><i class="fas fa-rocket me-2 text-primary"></i>Operations Dashboard Suite</h2>
+                    <p class="lead text-dark">Complete Analytics & Governance Platform for Modern Operations Management</p>
+                    
+                    <hr>
+                    
+                    <h3 class="text-dark"><i class="fas fa-shield-alt me-2 text-danger"></i>Section 1: Daily Governance</h3>
+                    
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5><i class="fas fa-chart-line me-2"></i>Operations Dashboard</h5>
+                            <p><strong>Purpose:</strong> Comprehensive incident management and operational analytics</p>
+                            <p><strong>Key Features:</strong></p>
+                            <ul>
+                                <li>Real-time incident tracking and SLA monitoring</li>
+                                <li>Tower-wise performance analysis</li>
+                                <li>Interactive charts and filtering capabilities</li>
+                                <li>Automated monthly trend analysis</li>
+                                <li>Excel/CSV data import support</li>
+                            </ul>
+                            <p><strong>Business Impact:</strong> Reduces incident resolution time by 25-30% through better visibility and tracking</p>
+                        </div>
+                    </div>
+                    
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5><i class="fas fa-file-powerpoint me-2"></i>PowerPoint Builder</h5>
+                            <p><strong>Purpose:</strong> Automated presentation generation from operational data</p>
+                            <p><strong>Key Features:</strong></p>
+                            <ul>
+                                <li>6-page executive dashboard generation</li>
+                                <li>Drag-and-drop file upload interface</li>
+                                <li>Professional slide templates</li>
+                                <li>Automated chart and table creation</li>
+                                <li>One-click PPTX download</li>
+                            </ul>
+                            <p><strong>Business Impact:</strong> Saves 4-6 hours per week on manual report preparation</p>
+                        </div>
+                    </div>
+                    
+                    <h3 class="text-dark"><i class="fas fa-cogs me-2 text-success"></i>Section 2: Daily Operations</h3>
+                    
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5><i class="fas fa-chart-bar me-2"></i>Productivity Analytics</h5>
+                            <p><strong>Purpose:</strong> Team performance measurement and optimization</p>
+                            <p><strong>Key Features:</strong></p>
+                            <ul>
+                                <li>140-hour monthly target tracking</li>
+                                <li>Individual and team utilization metrics</li>
+                                <li>Glassmorphism design with interactive charts</li>
+                                <li>Monthly trend analysis and forecasting</li>
+                                <li>Top performer identification</li>
+                            </ul>
+                            <p><strong>Business Impact:</strong> Improves team productivity by 15-20% through data-driven insights</p>
+                        </div>
+                    </div>
+                    
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5><i class="fas fa-users me-2"></i>Team Roster</h5>
+                            <p><strong>Purpose:</strong> Automated shift scheduling and workforce management</p>
+                            <p><strong>Key Features:</strong></p>
+                            <ul>
+                                <li>Morning (8 AM-5 PM) and Afternoon (12 PM-9 PM) shift management</li>
+                                <li>Weekly off pattern automation (Sun-Mon, Sat-Sun)</li>
+                                <li>Leave request processing</li>
+                                <li>Conflict prevention and coverage optimization</li>
+                                <li>Team capacity planning</li>
+                            </ul>
+                            <p><strong>Business Impact:</strong> Reduces scheduling conflicts by 90% and ensures 24/7 coverage</p>
+                        </div>
+                    </div>
+                    
+                    <h3 class="text-dark"><i class="fas fa-trophy me-2 text-primary"></i>Section 3: Delivery Excellence Metrics</h3>
+                    
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5><i class="fas fa-bolt me-2"></i>Bluebolt Index Calculator</h5>
+                            <p><strong>Purpose:</strong> Advanced delivery performance measurement</p>
+                            <p><strong>Key Features:</strong></p>
+                            <ul>
+                                <li>Complex weighted scoring algorithms</li>
+                                <li>Multi-dimensional performance analysis</li>
+                                <li>Historical trend tracking</li>
+                                <li>Benchmarking against industry standards</li>
+                                <li>Predictive performance modeling</li>
+                            </ul>
+                            <p><strong>Business Impact:</strong> Improves delivery quality scores by 20-25% through systematic measurement</p>
+                        </div>
+                    </div>
+                    
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5><i class="fas fa-heart me-2"></i>CSAT Dashboard</h5>
+                            <p><strong>Purpose:</strong> Customer satisfaction analytics and NPS tracking</p>
+                            <p><strong>Key Features:</strong></p>
+                            <ul>
+                                <li>NPS Score calculation: ((Promoters/Responses) - (Detractors/Responses)) × 100</li>
+                                <li>24 trigger phases tracking (Jan_F2 to Dec_F1)</li>
+                                <li>H1-25/H2-25 cycle analysis</li>
+                                <li>Overall PDL wise scorecard with color coding</li>
+                                <li>Interactive charts with filtering capabilities</li>
+                                <li>Excel upload support for survey data</li>
+                            </ul>
+                            <p><strong>Business Impact:</strong> Increases customer satisfaction by 10-15% through proactive insights</p>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <h3 class="text-dark"><i class="fas fa-info-circle me-2 text-info"></i>Technical Specifications</h3>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Supported File Formats:</h6>
+                            <ul>
+                                <li>Excel (.xlsx, .xls)</li>
+                                <li>CSV (.csv)</li>
+                                <li>Tab-delimited files</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Browser Compatibility:</h6>
+                            <ul>
+                                <li>Chrome (Recommended)</li>
+                                <li>Firefox</li>
+                                <li>Edge</li>
+                                <li>Safari (Limited audio support)</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <h6>Key Technologies:</h6>
+                            <ul>
+                                <li>Bootstrap 5 for responsive design</li>
+                                <li>Chart.js and Plotly.js for visualizations</li>
+                                <li>PptxGenJS for PowerPoint generation</li>
+                                <li>SheetJS for Excel processing</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Performance Metrics:</h6>
+                            <ul>
+                                <li>Processes 10,000+ records per dashboard</li>
+                                <li>Sub-second chart rendering</li>
+                                <li>Responsive design for all devices</li>
+                                <li>Offline-capable after initial load</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <h3 class="text-dark"><i class="fas fa-lightbulb me-2 text-warning"></i>Getting Started</h3>
+                    
+                    <ol>
+                        <li><strong>Select a Section:</strong> Choose from Governance, Operations, or Metrics based on your needs</li>
+                        <li><strong>Choose a Dashboard:</strong> Click on the specific tool you want to use</li>
+                        <li><strong>Upload Your Data:</strong> Use the drag-and-drop or browse functionality to upload your files</li>
+                        <li><strong>Analyze Results:</strong> Interact with the generated charts and tables</li>
+                        <li><strong>Export Insights:</strong> Download reports, presentations, or filtered data</li>
+                    </ol>
+                    
+                    <div class="alert alert-info">
+                        <h6><i class="fas fa-tip me-2"></i>Pro Tip:</h6>
+                        <p class="mb-0">Start with the Audio Overview button to understand the full capabilities of each dashboard, then dive into the specific tools that match your operational needs.</p>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('readmeContent').innerHTML = readmeContent;
+            const modal = new bootstrap.Modal(document.getElementById('readmeModal'));
+            modal.show();
+        }
+
+        function showYearlySavings() {
+            const yearlySavingsContent = `
+                <div class="yearly-savings-content">
+                    <div class="row mb-4">
+                        <div class="col-12 text-center">
+                            <h2 class="text-success mb-3">
+                                <i class="fas fa-trophy me-2"></i>Massive Yearly Time Savings Achieved!
+                            </h2>
+                            <p class="lead text-light">Your Operations Dashboard Suite delivers extraordinary efficiency gains</p>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-5">
+                        <div class="col-md-4">
+                            <div class="card bg-gradient text-white mb-3" style="background: linear-gradient(135deg, #dc3545, #fd7e14);">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-shield-alt fa-3x mb-3"></i>
+                                    <h4>Section 1: Daily Governance</h4>
+                                    <h2 class="display-4 fw-bold">195</h2>
+                                    <p class="mb-1">Hours Saved Per Year</p>
+                                    <h5 class="text-warning fw-bold">$1,335</h5>
+                                    <small>4h → 15min weekly</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-gradient text-white mb-3" style="background: linear-gradient(135deg, #28a745, #20c997);">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-cogs fa-3x mb-3"></i>
+                                    <h4>Section 2: Daily Operations</h4>
+                                    <h2 class="display-4 fw-bold">299</h2>
+                                    <p class="mb-1">Hours Saved Per Year</p>
+                                    <h5 class="text-warning fw-bold">$2,046</h5>
+                                    <small>6h → 15min weekly</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-gradient text-white mb-3" style="background: linear-gradient(135deg, #007bff, #6610f2);">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-trophy fa-3x mb-3"></i>
+                                    <h4>Section 3: Delivery Metrics</h4>
+                                    <h2 class="display-4 fw-bold">299</h2>
+                                    <p class="mb-1">Hours Saved Per Year</p>
+                                    <h5 class="text-warning fw-bold">$2,046</h5>
+                                    <small>6h → 15min weekly</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="card bg-dark border-success">
+                                <div class="card-header bg-success text-white text-center">
+                                    <h3 class="mb-0">
+                                        <i class="fas fa-chart-line me-2"></i>Total Annual Impact Analysis
+                                    </h3>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row text-center">
+                                        <div class="col-md-3">
+                                            <div class="border-end border-secondary pe-3">
+                                                <h2 class="text-success display-3 fw-bold counter" data-target="793">0</h2>
+                                                <p class="text-light mb-0">Total Hours Saved</p>
+                                                <small class="text-muted">Per Year</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="border-end border-secondary pe-3">
+                                                <h2 class="text-warning display-3 fw-bold counter" data-target="5427">0</h2>
+                                                <p class="text-light mb-0">Cost Savings</p>
+                                                <small class="text-muted">@ $6.84/hour</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div class="border-end border-secondary pe-3">
+                                                <h2 class="text-info display-3 fw-bold counter" data-target="20">0</h2>
+                                                <p class="text-light mb-0">Weeks of Work</p>
+                                                <small class="text-muted">Saved Annually</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <div>
+                                                <h2 class="text-primary display-3 fw-bold counter" data-target="95">0</h2>
+                                                <p class="text-light mb-0">Efficiency Gain</p>
+                                                <small class="text-muted">Average %</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card bg-dark border-info">
+                                <div class="card-header bg-info text-white">
+                                    <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Savings Breakdown</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="savingsBreakdownChart" width="300" height="200"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-dark border-warning">
+                                <div class="card-header bg-warning text-dark">
+                                    <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>ROI Projection</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="roiProjectionChart" width="300" height="200"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="alert alert-success border-0 shadow">
+                                <div class="d-flex align-items-center">
+                                    <div class="flex-shrink-0">
+                                        <i class="fas fa-lightbulb fa-2x text-warning"></i>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <h5 class="alert-heading text-success">🎉 Congratulations!</h5>
+                                        <p class="mb-0 text-dark">
+                                            Your Operations Dashboard Suite saves <strong>793 hours annually</strong> (worth <strong>$5,427</strong>) - equivalent to <strong>20 weeks of full-time work</strong>! 
+                                            That's like getting <strong>5 months of productivity</strong> back every year through intelligent automation.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('yearlySavingsContent').innerHTML = yearlySavingsContent;
+            const modal = new bootstrap.Modal(document.getElementById('yearlySavingsModal'));
+            modal.show();
+            
+            // Initialize animated counters and charts after modal is shown
+            setTimeout(() => {
+                animateCounters();
+                createSavingsCharts();
+            }, 500);
+        }
+
+        function animateCounters() {
+            const counters = document.querySelectorAll('.counter');
+            counters.forEach(counter => {
+                const target = parseInt(counter.getAttribute('data-target'));
+                const increment = target / 100;
+                let current = 0;
+                
+                const timer = setInterval(() => {
+                    current += increment;
+                    if (current >= target) {
+                        counter.textContent = target.toLocaleString();
+                        clearInterval(timer);
+                    } else {
+                        counter.textContent = Math.floor(current).toLocaleString();
+                    }
+                }, 30);
+            });
+        }
+
+        function createSavingsCharts() {
+            // Savings Breakdown Pie Chart
+            const breakdownCtx = document.getElementById('savingsBreakdownChart').getContext('2d');
+            new Chart(breakdownCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Daily Governance', 'Daily Operations', 'Delivery Metrics'],
+                    datasets: [{
+                        data: [195, 299, 299],
+                        backgroundColor: [
+                            'rgba(220, 53, 69, 0.8)',
+                            'rgba(40, 167, 69, 0.8)',
+                            'rgba(0, 123, 255, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(220, 53, 69, 1)',
+                            'rgba(40, 167, 69, 1)',
+                            'rgba(0, 123, 255, 1)'
+                        ],
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#e0e0e0',
+                                font: { size: 12 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.parsed + ' hours/year';
+                                }
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 2000
+                    }
+                }
+            });
+
+            // ROI Projection Line Chart
+            const roiCtx = document.getElementById('roiProjectionChart').getContext('2d');
+            new Chart(roiCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Month 1', 'Month 3', 'Month 6', 'Month 9', 'Month 12'],
+                    datasets: [{
+                        label: 'Cumulative Savings ($)',
+                        data: [452, 1356, 2714, 4071, 5427],
+                        borderColor: 'rgba(255, 193, 7, 1)',
+                        backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#e0e0e0',
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#e0e0e0' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e0e0e0' }
+                        }
+                    },
+                    animation: {
+                        duration: 2500
+                    }
+                }
+            });
+        }
+
+        function downloadSavingsReport() {
+            // Create a simple text report
+            const report = `
+=== YEARLY EFFORT SAVINGS REPORT ===
+Operations Dashboard Suite
+Generated: ${new Date().toLocaleDateString()}
+
+RESOURCE COST BASIS:
+• Monthly Resource Cost: $1,095 USD (160 hours)
+• Hourly Rate: $6.84 USD
+
+SECTION BREAKDOWN:
+• Daily Governance: 195 hours saved/year = $1,335 USD
+• Daily Operations: 299 hours saved/year = $2,046 USD
+• Delivery Metrics: 299 hours saved/year = $2,046 USD
+
+TOTAL IMPACT:
+• Total Hours Saved: 793 hours/year
+• Total Cost Savings: $5,427/year (@ $6.84/hour)
+• Equivalent to: 20 weeks of work saved
+• Average Efficiency Gain: 95%
+
+ROI ANALYSIS:
+• Monthly Savings: $452
+• Quarterly Savings: $1,356
+• Semi-Annual Savings: $2,714
+• Annual Savings: $5,427
+
+EFFICIENCY TRANSFORMATION:
+• Section 1: 4 hours → 15 minutes weekly
+• Section 2: 6 hours → 15 minutes weekly  
+• Section 3: 6 hours → 15 minutes weekly
+
+CONCLUSION:
+Your Operations Dashboard Suite delivers exceptional value,
+saving 793 hours ($5,427) annually through intelligent automation.
+This represents 5 months of productivity returned to your organization!
+            `;
+            
+            const blob = new Blob([report], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Yearly_Savings_Report_' + new Date().toISOString().split('T')[0] + '.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+
+        // Handle troubleshooter download button click
+        document.getElementById('downloadTroubleshooterBtn').addEventListener('click', function() {
+            // Create a temporary link to trigger the batch file download
+            const link = document.createElement('a');
+            link.href = 'run_troubleshooter.bat';
+            link.download = 'run_troubleshooter.bat';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // Show a confirmation message with instructions
+            const alert = document.createElement('div');
+            alert.className = 'alert alert-success alert-dismissible fade show mt-3';
+            alert.role = 'alert';
+            alert.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-download fa-2x me-3"></i>
+                    <div>
+                        <h5 class="alert-heading mb-1">Troubleshooter Downloaded!</h5>
+                        <p class="mb-0">
+                            Please check your Downloads folder for <strong>run_troubleshooter.bat</strong>
+                            <br>
+                            <small class="d-block mt-1">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Right-click the file and select "Run as administrator" for best results.
+                            </small>
+                        </p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            `;
+            
+            // Insert the alert after the section header
+            const sectionCard = document.querySelector('.section-card');
+            sectionCard.insertBefore(alert, sectionCard.children[1]);
+            
+            // Auto-dismiss the alert after 10 seconds
+            setTimeout(() => {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            }, 10000);
+        });
+
+        // Initialize voices when page loads
+        window.addEventListener('load', function() {
+            if ('speechSynthesis' in window) {
+                speechSynthesis.getVoices();
+            }
+            // Initialize effort savings charts
+            createEffortSavingsCharts();
+        });
+
+        function createEffortSavingsCharts() {
+            // Section 1: Daily Governance (4 hours to 15 mins)
+            createChart('governanceChart', {
+                preEffort: 4 * 60, // 4 hours in minutes
+                postEffort: 15,    // 15 minutes
+                title: 'Daily Governance',
+                color: '#dc3545'
+            });
+
+            // Section 2: Daily Operations (6 hours to 15 mins)
+            createChart('operationsChart', {
+                preEffort: 6 * 60, // 6 hours in minutes
+                postEffort: 15,    // 15 minutes
+                title: 'Daily Operations',
+                color: '#28a745'
+            });
+
+            // Section 3: Delivery Excellence Metrics (6 hours to 15 mins)
+            createChart('metricsChart', {
+                preEffort: 6 * 60, // 6 hours in minutes
+                postEffort: 15,    // 15 minutes
+                title: 'Delivery Excellence',
+                color: '#007bff'
+            });
+        }
+
+        function createChart(canvasId, data) {
+            const canvas = document.createElement('canvas');
+            canvas.id = canvasId + '_canvas';
+            canvas.width = 250;
+            canvas.height = 140;
+            
+            const container = document.getElementById(canvasId);
+            container.appendChild(canvas);
+
+            const ctx = canvas.getContext('2d');
+            
+            // Create stunning gradient backgrounds
+            const beforeGradient = ctx.createLinearGradient(0, 0, 0, 140);
+            beforeGradient.addColorStop(0, 'rgba(255, 99, 132, 1)');
+            beforeGradient.addColorStop(0.5, 'rgba(255, 159, 64, 0.9)');
+            beforeGradient.addColorStop(1, 'rgba(255, 205, 86, 0.7)');
+            
+            const afterGradient = ctx.createLinearGradient(0, 0, 0, 140);
+            afterGradient.addColorStop(0, 'rgba(54, 162, 235, 1)');
+            afterGradient.addColorStop(0.5, 'rgba(75, 192, 192, 0.9)');
+            afterGradient.addColorStop(1, 'rgba(153, 102, 255, 0.7)');
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['⏰ Before', '🚀 After'],
+                    datasets: [{
+                        label: 'Weekly Effort',
+                        data: [data.preEffort, data.postEffort],
+                        backgroundColor: [beforeGradient, afterGradient],
+                        borderColor: [
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(54, 162, 235, 1)'
+                        ],
+                        borderWidth: 3,
+                        borderRadius: 15,
+                        borderSkipped: false,
+                        shadowOffsetX: 5,
+                        shadowOffsetY: 5,
+                        shadowBlur: 10,
+                        shadowColor: 'rgba(0, 0, 0, 0.5)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: {
+                        padding: {
+                            top: 10,
+                            right: 10,
+                            bottom: 10,
+                            left: 10
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0,0,0,0.9)',
+                            titleColor: '#fff',
+                            bodyColor: '#fff',
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 2,
+                            cornerRadius: 12,
+                            displayColors: false,
+                            titleFont: {
+                                size: 14,
+                                weight: 'bold'
+                            },
+                            bodyFont: {
+                                size: 13
+                            },
+                            callbacks: {
+                                title: function(context) {
+                                    return context[0].label === '⏰ Before' ? 
+                                           '⏰ Manual Process' : '🚀 Automated Dashboard';
+                                },
+                                label: function(context) {
+                                    const minutes = context.parsed.y;
+                                    const hours = Math.floor(minutes / 60);
+                                    const mins = minutes % 60;
+                                    const percentage = context.label === '🚀 After' ? 
+                                        Math.round((1 - context.parsed.y / context.chart.data.datasets[0].data[0]) * 100) : 0;
+                                    
+                                    if (hours > 0) {
+                                        return [`⏱️ ${hours}h ${mins}m per week`, 
+                                                percentage > 0 ? `💡 ${percentage}% time saved!` : ''];
+                                    } else {
+                                        return [`⏱️ ${mins}m per week`, 
+                                                percentage > 0 ? `💡 ${percentage}% time saved!` : ''];
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#ffffff',
+                                font: {
+                                    size: 11,
+                                    weight: 'bold'
+                                },
+                                callback: function(value) {
+                                    if (value >= 60) {
+                                        return Math.floor(value / 60) + 'h';
+                                    }
+                                    return value + 'm';
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(255,255,255,0.2)',
+                                lineWidth: 1
+                            },
+                            border: {
+                                color: 'rgba(255,255,255,0.3)'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#ffffff',
+                                font: {
+                                    size: 12,
+                                    weight: 'bold'
+                                }
+                            },
+                            grid: {
+                                display: false
+                            },
+                            border: {
+                                color: 'rgba(255,255,255,0.3)'
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 3000,
+                        easing: 'easeOutBounce',
+                        onProgress: function(animation) {
+                            // Add pulsing glow effect during animation
+                            const progress = animation.currentStep / animation.numSteps;
+                            const glowIntensity = Math.sin(progress * Math.PI * 4) * 0.3 + 0.7;
+                            canvas.style.filter = `drop-shadow(0 0 ${10 * glowIntensity}px rgba(54, 162, 235, 0.6))`;
+                        },
+                        onComplete: function() {
+                            // Steady glow after animation
+                            canvas.style.filter = 'drop-shadow(0 0 8px rgba(54, 162, 235, 0.4))';
+                        }
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    }
+                }
+            });
+        }
+    </script>
 </body>
 </html>

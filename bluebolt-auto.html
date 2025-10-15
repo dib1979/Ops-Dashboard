@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Innovation Index Calculator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body { padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .main-card { background: white; border-radius: 15px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); padding: 30px; }
+        .upload-zone { border: 3px dashed #007bff; border-radius: 15px; padding: 40px; text-align: center; background: #f8f9ff; cursor: pointer; }
+        .index-display { font-size: 3rem; font-weight: bold; color: #28a745; }
+        .column-debug { background: #f0f8ff; padding: 15px; border-radius: 8px; margin: 15px 0; }
+        /* Snapshot Table Styles */
+        .snapshot-table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; }
+        .snapshot-table th { background: #6c7ae0; color: white; padding: 12px 8px; text-align: center; font-weight: bold; }
+        .snapshot-table td { padding: 8px; text-align: center; font-weight: bold; border: 1px solid #ddd; }
+        .excellent { background-color: #28a745 !important; color: white; }
+        .good { background-color: #20c997 !important; color: white; }
+        .moderate { background-color: #ffc107 !important; color: black; }
+        .poor { background-color: #fd7e14 !important; color: white; }
+        .critical { background-color: #dc3545 !important; color: white; }
+        .SDM-name { background-color: #f8f9fa !important; color: #333; font-weight: bold; text-align: left !important; }
+        .overall-row { background-color: #343a40 !important; color: white; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="text-center mb-4">
+            <h1 class="text-white">🚀 Innovation Index Calculator</h1>
+            <p class="text-white-50">Complete Analytics Dashboard</p>
+        </div>
+        
+        <div class="main-card">
+            <div id="uploadSection">
+                <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+                    <input type="file" id="fileInput" accept=".xlsx,.xls" class="d-none" onchange="handleFileUpload(event)">
+                    <h3>📁 Upload Excel File</h3>
+                    <p>This will automatically detect column names in your Excel file</p>
+                </div>
+            </div>
+            
+            <div id="debugSection" style="display: none;">
+                <div class="column-debug">
+                    <h5>📋 Column Detection Results</h5>
+                    <div id="columnMapping"></div>
+                </div>
+                <div class="text-center">
+                    <button onclick="processInnovationIndex()" class="btn btn-success btn-lg">✅ Process with Detected Columns</button>
+                </div>
+            </div>
+            
+            <div id="processingSection" style="display: none;" class="text-center py-5">
+                <div class="spinner-border text-primary mb-3"></div>
+                <h4>Processing Data...</h4>
+            </div>
+            
+            <div id="resultsSection" style="display: none;">
+                <div class="text-center mb-4">
+                    <h2 class="text-success">✅ Analysis Complete</h2>
+                    <p id="dataInfo"></p>
+                </div>
+                
+                <!-- Navigation Tabs -->
+                <ul class="nav nav-tabs mb-4" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab">📊 Overview</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="snapshot-tab" data-bs-toggle="tab" data-bs-target="#snapshot" type="button" role="tab">🎯 SDM Snapshot</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="detailed-tab" data-bs-toggle="tab" data-bs-target="#detailed" type="button" role="tab">📋 Detailed Rankings</button>
+                    </li>
+                </ul>
+                
+                <!-- Tab Content -->
+                <div class="tab-content">
+                    <!-- Overview Tab -->
+                    <div class="tab-pane fade show active" id="overview" role="tabpanel">
+                        <div class="row mb-4">
+                            <div class="col-md-4 text-center">
+                                <div class="card">
+                                    <div class="card-header bg-success text-white"><h5>🏆 Overall Index</h5></div>
+                                    <div class="card-body">
+                                        <div id="overallIndex" class="index-display">-</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <div class="card">
+                                    <div class="card-header bg-primary text-white"><h5>📈 Top Account</h5></div>
+                                    <div class="card-body">
+                                        <div id="topAccount" class="h4">-</div>
+                                        <div id="topAccountScore" class="h5 text-muted">-</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <div class="card">
+                                    <div class="card-header bg-info text-white"><h5>👑 Top SDM</h5></div>
+                                    <div class="card-body">
+                                        <div id="topSDM" class="h4">-</div>
+                                        <div id="topSDMScore" class="h5 text-muted">-</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- SDM Snapshot Tab -->
+                    <div class="tab-pane fade" id="snapshot" role="tabpanel">
+                        <div class="table-responsive">
+                            <table class="snapshot-table">
+                                <thead>
+                                    <tr>
+                                        <th rowspan="2">SDM</th>
+                                        <th rowspan="2">BB Index</th>
+                                        <th colspan="3">Training & Ideas</th>
+                                        <th colspan="4">Performance Metrics</th>
+                                    </tr>
+                                    <tr>
+                                        <th>TrainingComp%</th>
+                                        <th>IdeaGen %</th>
+                                        <th>IdeaImp %</th>
+                                        <th>Rev Client %</th>
+                                        <th>Rev Comp %</th>
+                                        <th>HDCS Client %</th>
+                                        <th>HDCS Comp %</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="snapshotTableBody">
+                                    <!-- SDM rows will be generated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Legend -->
+						<!-- Performance Color Legend -->
+						<div class="mt-3">
+							<h6>🎨 Performance Color Legend:</h6>
+							<div class="d-flex flex-wrap">
+								<span class="badge excellent me-2 mb-2">Excellent (80%+)</span>
+								<span class="badge good me-2 mb-2">Good (60-80%)</span>
+								<span class="badge moderate me-2 mb-2">Moderate (40-60%)</span>
+								<span class="badge poor me-2 mb-2">Poor (20-40%)</span>
+								<span class="badge critical me-2 mb-2">Critical (&lt;20%)</span>
+							</div>
+						</div>
+
+						<!-- Add this right after the Performance Color Legend -->
+						<div class="mt-3">
+							<h6>📝 Abbreviations:</h6>
+							<div class="d-flex flex-wrap">
+								<span class="badge bg-secondary me-2 mb-2">HDCS: Hard Dollar Cost Savings</span>
+								<span class="badge bg-secondary me-2 mb-2">Comp: Creative Transformation Systems</span>
+							</div>
+						</div>
+                    </div>
+                    
+                    <!-- Detailed Rankings Tab -->
+                    <div class="tab-pane fade" id="detailed" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header bg-primary text-white"><h5>🏢 Account Rankings</h5></div>
+                                    <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                                        <div id="accountResults"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-header bg-info text-white"><h5>👥 SDM Rankings</h5></div>
+                                    <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                                        <div id="SDMResults"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <button onclick="downloadResults()" class="btn btn-success btn-lg">📊 Download Detailed</button>
+                    <button onclick="downloadSnapshot()" class="btn btn-primary btn-lg">📋 Download Snapshot</button>
+                    <button onclick="resetDashboard()" class="btn btn-outline-secondary">🔄 New File</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let excelData = [];
+        let detectedColumns = {};
+        let processedData = [];
+        let aggregations = {};
+        let snapshotData = [];
+        
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = e.target.result;
+                    const workbook = XLSX.read(data, { type: 'binary' });
+                    const sheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[sheetName];
+                    excelData = XLSX.utils.sheet_to_json(worksheet);
+                    
+                    if (excelData.length > 0) {
+                        detectColumns();
+                        showColumnDetection();
+                    } else {
+                        alert('No data found in Excel file');
+                    }
+                } catch (error) {
+                    alert('Error reading file: ' + error.message);
+                }
+            };
+            reader.readAsBinaryString(file);
+        }
+        
+        function detectColumns() {
+            const columnNames = Object.keys(excelData[0]);
+            console.log('Available columns:', columnNames);
+            
+            // Column detection patterns - try multiple variations
+            const patterns = {
+                trainingTarget: ['Training Target', 'TrainingTarget', 'Training_Target'],
+                trainingActuals: ['Training Actuals', 'TrainingActuals', 'Training_Actuals'],
+                ideaGenTarget: ['Ideas Generated Target', 'Idea Generated Target', 'IdeaGenTarget'],
+                ideaGenActuals: ['Ideas Generated Actuals', 'Idea Generated Actuals', 'IdeaGenActuals'],
+                ideaImpTarget: ['Ideas Implemented Target', 'Idea Implemented Target', 'IdeaImpTarget'],
+                ideaImpActuals: ['Ideas Implemented Actuals', 'Idea Implemented Actuals', 'IdeaImpActuals'],
+                revClientTarget: ['Rev ClientTarget', 'Rev Client Target', 'RevClientTarget'],
+                revClientActuals: ['Rev ClientActuals', 'Rev Client Actuals', 'RevClientActuals'],
+                hdcsClientTarget: ['HDCS ClientTarget', 'HDCS Client Target', 'HDCSClientTarget'],
+                hdcsClientActuals: ['HDCS ClientActuals', 'HDCS Client Actuals', 'HDCSClientActuals'],
+                revCompTarget: ['Rev Comp Target', 'RevCompTarget', 'Rev_Comp_Target'],
+                revCompActuals: ['Rev Comp Actuals', 'RevCompActuals', 'Rev_Comp_Actuals'],
+                hdcsCompTarget: ['HDCS Comp Target', 'HDCSCompTarget', 'HDCS_Comp_Target'],
+                hdcsCompActuals: ['HDCS Comp Actuals', 'HDCSCompActuals', 'HDCS_Comp_Actuals'],
+                account: ['Parent Account Name', 'Account Name', 'Account', 'ParentAccountName'],
+                SDM: ['SDM', 'Product Development Lead', 'ProductDevelopmentLead']
+            };
+            
+            detectedColumns = {};
+            
+            Object.keys(patterns).forEach(key => {
+                for (const pattern of patterns[key]) {
+                    const found = columnNames.find(col => 
+                        col.toLowerCase().trim() === pattern.toLowerCase().trim()
+                    );
+                    if (found) {
+                        detectedColumns[key] = found;
+                        break;
+                    }
+                }
+            });
+        }
+        
+        function showColumnDetection() {
+            document.getElementById('uploadSection').style.display = 'none';
+            document.getElementById('debugSection').style.display = 'block';
+            
+            let mappingHtml = '<div class="row">';
+            mappingHtml += '<div class="col-md-6"><h6>✅ Found Columns:</h6><ul class="list-unstyled">';
+            
+            const foundColumns = Object.keys(detectedColumns).filter(key => detectedColumns[key]);
+            foundColumns.forEach(key => {
+                mappingHtml += `<li class="text-success">• <strong>${key}:</strong> "${detectedColumns[key]}"</li>`;
+            });
+            
+            mappingHtml += '</ul></div><div class="col-md-6"><h6>❌ Missing Columns:</h6><ul class="list-unstyled">';
+            
+            const expectedColumns = ['trainingTarget', 'trainingActuals', 'ideaGenTarget', 'ideaGenActuals', 
+                                   'ideaImpTarget', 'ideaImpActuals', 'revClientTarget', 'revClientActuals',
+                                   'hdcsClientTarget', 'hdcsClientActuals', 'revCompTarget', 'revCompActuals',
+                                   'hdcsCompTarget', 'hdcsCompActuals', 'account', 'SDM'];
+            
+            const missingColumns = expectedColumns.filter(key => !detectedColumns[key]);
+            missingColumns.forEach(key => {
+                mappingHtml += `<li class="text-danger">• <strong>${key}</strong> (not found)</li>`;
+            });
+            
+            mappingHtml += '</ul></div></div>';
+            
+            // Show first row sample data
+            mappingHtml += '<div class="mt-3"><h6>📋 Sample Data (First Row):</h6>';
+            mappingHtml += '<div style="max-height: 200px; overflow-y: auto; font-size: 12px;">';
+            Object.keys(excelData[0]).forEach(col => {
+                mappingHtml += `<div><strong>"${col}":</strong> ${excelData[0][col]}</div>`;
+            });
+            mappingHtml += '</div></div>';
+            
+            document.getElementById('columnMapping').innerHTML = mappingHtml;
+        }
+        
+        function processInnovationIndex() {
+            document.getElementById('debugSection').style.display = 'none';
+            document.getElementById('processingSection').style.display = 'block';
+            
+            // Check if we have minimum required columns
+            if (!detectedColumns.account || !detectedColumns.SDM) {
+                alert('Cannot process: Missing Account Name or SDM columns');
+                return;
+            }
+            
+            setTimeout(() => calculateInnovationIndex(), 500);
+        }
+        
+        function calculateInnovationIndex() {
+            // EXACT copy of working logic from Innovation-final.html
+            const accountColumn = detectedColumns.account;
+            const SDMColumn = detectedColumns.SDM;
+            
+            const newData = excelData.map(row => {
+                const trainingTarget = parseFloat(row[detectedColumns.trainingTarget]) || 0;
+                const trainingActuals = parseFloat(row[detectedColumns.trainingActuals]) || 0;
+                const ideaGenTarget = parseFloat(row[detectedColumns.ideaGenTarget]) || 0;
+                const ideaGenActuals = parseFloat(row[detectedColumns.ideaGenActuals]) || 0;
+                const ideaImpTarget = parseFloat(row[detectedColumns.ideaImpTarget]) || 0;
+                const ideaImpActuals = parseFloat(row[detectedColumns.ideaImpActuals]) || 0;
+                const columnM = parseFloat(row[detectedColumns.revClientTarget]) || 0;
+                const columnQ = parseFloat(row[detectedColumns.hdcsClientTarget]) || 0;
+                const columnN = parseFloat(row[detectedColumns.revClientActuals]) || 0;
+                const columnR = parseFloat(row[detectedColumns.hdcsClientActuals]) || 0;
+                const columnO = parseFloat(row[detectedColumns.revCompTarget]) || 0;
+                const columnS = parseFloat(row[detectedColumns.hdcsCompTarget]) || 0;
+                const columnP = parseFloat(row[detectedColumns.revCompActuals]) || 0;
+                const columnT = parseFloat(row[detectedColumns.hdcsCompActuals]) || 0;
+                
+                // EXACT calculations from working version
+                let associatesTrained = 0;
+                if (trainingTarget !== 0) {
+                    const ratio = trainingActuals / trainingTarget;
+                    associatesTrained = ratio > 1 ? 1 : ratio;
+                }
+                
+                let ideasGenerated = 0;
+                if (ideaGenTarget !== 0) {
+                    const ratio = ideaGenActuals / ideaGenTarget;
+                    ideasGenerated = ratio > 1 ? 1 : ratio;
+                }
+                
+                let ideasImplemented = 0;
+                if (ideaImpTarget !== 0) {
+                    const ratio = ideaImpActuals / ideaImpTarget;
+                    ideasImplemented = ratio > 1 ? 1 : ratio;
+                }
+                
+                let distRevClient = 0;
+                if (columnM !== 0) {
+                    const denominator = columnM + columnQ;
+                    distRevClient = ((columnM / denominator) * 0.3) * 100;
+                }
+                
+                let distHDCSClient = 0;
+                if (columnQ !== 0) {
+                    const denominator = columnM + columnQ;
+                    distHDCSClient = ((columnQ / denominator) * 0.3) * 100;
+                }
+                
+                let revenueClient = 0;
+                if (columnM !== 0) {
+                    const ratio = columnN / columnM;
+                    revenueClient = ratio > 1 ? 1 : ratio;
+                }
+                
+                let hdcsClient = 0;
+                if (columnQ !== 0) {
+                    const ratio = columnR / columnQ;
+                    hdcsClient = ratio > 1 ? 1 : ratio;
+                }
+                
+                let distRevComp = 0;
+                if (columnO !== 0) {
+                    const denominator = columnO + columnS;
+                    distRevComp = ((columnO / denominator) * 0.15) * 100;
+                }
+                
+                let distHDCSComp = 0;
+                if (columnS !== 0) {
+                    const denominator = columnO + columnS;
+                    distHDCSComp = ((columnS / denominator) * 0.15) * 100;
+                }
+                
+                let revenueComp = 0;
+                if (columnO !== 0) {
+                    const ratio = columnP / columnO;
+                    revenueComp = ratio > 1 ? 1 : ratio;
+                }
+                
+                let hdcsComp = 0;
+                if (columnS !== 0) {
+                    const ratio = columnT / columnS;
+                    hdcsComp = ratio > 1 ? 1 : ratio;
+                }
+                
+                // EXACT Innovation Index formula
+                const InnovationIndex = (
+                    (associatesTrained * 0.10) +
+                    (ideasGenerated * 0.20) +
+                    (ideasImplemented * 0.25) +
+                    ((distRevClient/100) * revenueClient) +
+                    ((distHDCSClient/100) * hdcsClient) +
+                    ((distRevComp/100) * revenueComp) +
+                    ((distHDCSComp/100) * hdcsComp)
+                ) * 100;
+                
+                return {
+                    ...row,
+                    'Associates Trained': associatesTrained,
+                    'Ideas Generated': ideasGenerated,
+                    'Ideas Implemented': ideasImplemented,
+                    '% Distribution Rev Client': distRevClient,
+                    '% Distribution HDCS Client': distHDCSClient,
+                    'Revenue Client': revenueClient,
+                    'HDCS Client': hdcsClient,
+                    '% Distribution Rev Comp': distRevComp,
+                    '% Distribution HDCS Comp': distHDCSComp,
+                    'Revenue Comp': revenueComp,
+                    'HDCS Comp': hdcsComp,
+                    'Innovation Index': InnovationIndex,
+                    'Account Name': row[accountColumn],
+                    'SDM': row[SDMColumn]
+                };
+            });
+            
+            aggregations = calculateAggregations(newData, accountColumn, SDMColumn);
+            processedData = newData;
+            
+            // Generate snapshot data
+            generateSnapshotData(accountColumn, SDMColumn);
+            
+            displayResults();
+        }
+        
+        function calculateAggregations(data, accountColumn, SDMColumn) {
+            const accountGroups = {};
+            const SDMGroups = {};
+            
+            data.forEach(row => {
+                const account = row[accountColumn] || 'Unknown Account';
+                const SDM = row[SDMColumn] || 'Unknown SDM';
+                
+                if (!accountGroups[account]) accountGroups[account] = [];
+                accountGroups[account].push(row);
+                
+                if (!SDMGroups[SDM]) SDMGroups[SDM] = [];
+                SDMGroups[SDM].push(row);
+            });
+            
+            const accountResults = Object.keys(accountGroups).map(account => {
+                const rows = accountGroups[account];
+                const avgIndex = rows.reduce((sum, row) => sum + (row['Innovation Index'] || 0), 0) / rows.length;
+                return {
+                    name: account,
+                    InnovationIndex: avgIndex,
+                    count: rows.length
+                };
+            }).sort((a, b) => b.InnovationIndex - a.InnovationIndex);
+            
+            const SDMResults = Object.keys(SDMGroups).map(SDM => {
+                const rows = SDMGroups[SDM];
+                const sums = sumRawValues(rows);
+                const InnovationIndex = calculateInnovationFromSums(sums);
+                
+                return {
+                    name: SDM,
+                    InnovationIndex: InnovationIndex,
+                    count: rows.length
+                };
+            }).sort((a, b) => b.InnovationIndex - a.InnovationIndex);
+            
+            const overallSums = sumRawValues(data);
+            const overallIndex = calculateInnovationFromSums(overallSums);
+            
+            return {
+                overall: overallIndex,
+                accounts: accountResults,
+                SDMs: SDMResults
+            };
+        }
+        
+        function sumRawValues(rows) {
+            return rows.reduce((sums, row) => {
+                return {
+                    trainingActuals: sums.trainingActuals + (parseFloat(row[detectedColumns.trainingActuals]) || 0),
+                    trainingTarget: sums.trainingTarget + (parseFloat(row[detectedColumns.trainingTarget]) || 0),
+                    ideaGenActuals: sums.ideaGenActuals + (parseFloat(row[detectedColumns.ideaGenActuals]) || 0),
+                    ideaGenTarget: sums.ideaGenTarget + (parseFloat(row[detectedColumns.ideaGenTarget]) || 0),
+                    ideaImpActuals: sums.ideaImpActuals + (parseFloat(row[detectedColumns.ideaImpActuals]) || 0),
+                    ideaImpTarget: sums.ideaImpTarget + (parseFloat(row[detectedColumns.ideaImpTarget]) || 0),
+                    revClientActuals: sums.revClientActuals + (parseFloat(row[detectedColumns.revClientActuals]) || 0),
+                    revClientTarget: sums.revClientTarget + (parseFloat(row[detectedColumns.revClientTarget]) || 0),
+                    hdcsClientActuals: sums.hdcsClientActuals + (parseFloat(row[detectedColumns.hdcsClientActuals]) || 0),
+                    hdcsClientTarget: sums.hdcsClientTarget + (parseFloat(row[detectedColumns.hdcsClientTarget]) || 0),
+                    revCompActuals: sums.revCompActuals + (parseFloat(row[detectedColumns.revCompActuals]) || 0),
+                    revCompTarget: sums.revCompTarget + (parseFloat(row[detectedColumns.revCompTarget]) || 0),
+                    hdcsCompActuals: sums.hdcsCompActuals + (parseFloat(row[detectedColumns.hdcsCompActuals]) || 0),
+                    hdcsCompTarget: sums.hdcsCompTarget + (parseFloat(row[detectedColumns.hdcsCompTarget]) || 0)
+                };
+            }, {
+                trainingActuals: 0, trainingTarget: 0, ideaGenActuals: 0, ideaGenTarget: 0,
+                ideaImpActuals: 0, ideaImpTarget: 0, revClientActuals: 0, revClientTarget: 0,
+                hdcsClientActuals: 0, hdcsClientTarget: 0, revCompActuals: 0, revCompTarget: 0,
+                hdcsCompActuals: 0, hdcsCompTarget: 0
+            });
+        }
+        
+        function calculateInnovationFromSums(sums) {
+            const associatesTrained = sums.trainingTarget !== 0 ? Math.min(1, sums.trainingActuals / sums.trainingTarget) : 0;
+            const ideasGenerated = sums.ideaGenTarget !== 0 ? Math.min(1, sums.ideaGenActuals / sums.ideaGenTarget) : 0;
+            const ideasImplemented = sums.ideaImpTarget !== 0 ? Math.min(1, sums.ideaImpActuals / sums.ideaImpTarget) : 0;
+            
+            const clientDenominator = sums.revClientTarget + sums.hdcsClientTarget;
+            const distRevClient = sums.revClientTarget !== 0 && clientDenominator !== 0 ? 
+                ((sums.revClientTarget / clientDenominator) * 0.3) * 100 : 0;
+            const distHDCSClient = sums.hdcsClientTarget !== 0 && clientDenominator !== 0 ? 
+                ((sums.hdcsClientTarget / clientDenominator) * 0.3) * 100 : 0;
+                
+            const revenueClient = sums.revClientTarget !== 0 ? Math.min(1, sums.revClientActuals / sums.revClientTarget) : 0;
+            const hdcsClient = sums.hdcsClientTarget !== 0 ? Math.min(1, sums.hdcsClientActuals / sums.hdcsClientTarget) : 0;
+            
+            const CompDenominator = sums.revCompTarget + sums.hdcsCompTarget;
+            const distRevComp = sums.revCompTarget !== 0 && CompDenominator !== 0 ? 
+                ((sums.revCompTarget / CompDenominator) * 0.15) * 100 : 0;
+            const distHDCSComp = sums.hdcsCompTarget !== 0 && CompDenominator !== 0 ? 
+                ((sums.hdcsCompTarget / CompDenominator) * 0.15) * 100 : 0;
+                
+            const revenueComp = sums.revCompTarget !== 0 ? Math.min(1, sums.revCompActuals / sums.revCompTarget) : 0;
+            const hdcsComp = sums.hdcsCompTarget !== 0 ? Math.min(1, sums.hdcsCompActuals / sums.hdcsCompTarget) : 0;
+            
+            return (
+                (associatesTrained * 0.10) +
+                (ideasGenerated * 0.20) +
+                (ideasImplemented * 0.25) +
+                ((distRevClient/100) * revenueClient) +
+                ((distHDCSClient/100) * hdcsClient) +
+                ((distRevComp/100) * revenueComp) +
+                ((distHDCSComp/100) * hdcsComp)
+            ) * 100;
+        }
+        
+        function displayResults() {
+            document.getElementById('processingSection').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'block';
+            
+            document.getElementById('dataInfo').textContent = 
+                `Processed ${processedData.length} records across ${aggregations.accounts.length} accounts and ${aggregations.SDMs.length} SDMs`;
+            
+            document.getElementById('overallIndex').textContent = aggregations.overall.toFixed(2) + '%';
+            
+            document.getElementById('topAccount').textContent = 
+                aggregations.accounts[0]?.name?.substring(0, 20) + '...' || 'N/A';
+            document.getElementById('topAccountScore').textContent = 
+                aggregations.accounts[0]?.InnovationIndex?.toFixed(1) + '%' || 'N/A';
+                
+            document.getElementById('topSDM').textContent = aggregations.SDMs[0]?.name || 'N/A';
+            document.getElementById('topSDMScore').textContent = 
+                aggregations.SDMs[0]?.InnovationIndex?.toFixed(1) + '%' || 'N/A';
+            
+            document.getElementById('accountResults').innerHTML = aggregations.accounts.map((acc, i) => 
+                `<div style="background: ${i < 3 ? '#d4edda' : '#f8f9fa'}; padding: 15px; margin: 10px 0; border-radius: 8px;">
+                    <div class="d-flex justify-content-between">
+                        <div><strong>${acc.name.substring(0, 30)}...</strong><br><small>${acc.count} records</small></div>
+                        <div class="h5">${acc.InnovationIndex.toFixed(1)}%</div>
+                    </div>
+                </div>`
+            ).join('');
+            
+            document.getElementById('SDMResults').innerHTML = aggregations.SDMs.map((SDM, i) => 
+                `<div style="background: ${i < 2 ? '#d4edda' : '#f8f9fa'}; padding: 15px; margin: 10px 0; border-radius: 8px;">
+                    <div class="d-flex justify-content-between">
+                        <div><strong>${SDM.name}</strong><br><small>${SDM.count} records</small></div>
+                        <div class="h5">${SDM.InnovationIndex.toFixed(1)}%</div>
+                    </div>
+                </div>`
+            ).join('');
+            
+            // Display snapshot table
+            displaySnapshotTable();
+        }
+        
+        function generateSnapshotData(accountColumn, SDMColumn) {
+            // Group by SDM
+            const SDMGroups = {};
+            
+            processedData.forEach(row => {
+                const SDM = row[SDMColumn] || 'Unknown SDM';
+                if (!SDMGroups[SDM]) SDMGroups[SDM] = [];
+                SDMGroups[SDM].push(row);
+            });
+            
+            // Calculate SDM-wise metrics
+            const SDMResults = Object.keys(SDMGroups).map(SDM => {
+                const rows = SDMGroups[SDM];
+                return calculateSDMMetrics(SDM, rows);
+            }).sort((a, b) => b.bbIndex - a.bbIndex);
+            
+            // Calculate overall metrics
+            const overallMetrics = calculateSDMMetrics('OVERALL', processedData);
+            
+            snapshotData = [...SDMResults, overallMetrics];
+        }
+        
+        function calculateSDMMetrics(SDMName, rows) {
+            // Sum all raw values for the SDM
+            const sums = rows.reduce((totals, row) => {
+                return {
+                    trainingActuals: totals.trainingActuals + (parseFloat(row[detectedColumns.trainingActuals]) || 0),
+                    trainingTarget: totals.trainingTarget + (parseFloat(row[detectedColumns.trainingTarget]) || 0),
+                    ideaGenActuals: totals.ideaGenActuals + (parseFloat(row[detectedColumns.ideaGenActuals]) || 0),
+                    ideaGenTarget: totals.ideaGenTarget + (parseFloat(row[detectedColumns.ideaGenTarget]) || 0),
+                    ideaImpActuals: totals.ideaImpActuals + (parseFloat(row[detectedColumns.ideaImpActuals]) || 0),
+                    ideaImpTarget: totals.ideaImpTarget + (parseFloat(row[detectedColumns.ideaImpTarget]) || 0),
+                    revClientActuals: totals.revClientActuals + (parseFloat(row[detectedColumns.revClientActuals]) || 0),
+                    revClientTarget: totals.revClientTarget + (parseFloat(row[detectedColumns.revClientTarget]) || 0),
+                    hdcsClientActuals: totals.hdcsClientActuals + (parseFloat(row[detectedColumns.hdcsClientActuals]) || 0),
+                    hdcsClientTarget: totals.hdcsClientTarget + (parseFloat(row[detectedColumns.hdcsClientTarget]) || 0),
+                    revCompActuals: totals.revCompActuals + (parseFloat(row[detectedColumns.revCompActuals]) || 0),
+                    revCompTarget: totals.revCompTarget + (parseFloat(row[detectedColumns.revCompTarget]) || 0),
+                    hdcsCompActuals: totals.hdcsCompActuals + (parseFloat(row[detectedColumns.hdcsCompActuals]) || 0),
+                    hdcsCompTarget: totals.hdcsCompTarget + (parseFloat(row[detectedColumns.hdcsCompTarget]) || 0)
+                };
+            }, {
+                trainingActuals: 0, trainingTarget: 0, ideaGenActuals: 0, ideaGenTarget: 0,
+                ideaImpActuals: 0, ideaImpTarget: 0, revClientActuals: 0, revClientTarget: 0,
+                hdcsClientActuals: 0, hdcsClientTarget: 0, revCompActuals: 0, revCompTarget: 0,
+                hdcsCompActuals: 0, hdcsCompTarget: 0
+            });
+            
+            // Calculate individual metrics from summed values
+            const trainingComp = sums.trainingTarget !== 0 ? (sums.trainingActuals / sums.trainingTarget) * 100 : 0;
+            const ideaGen = sums.ideaGenTarget !== 0 ? (sums.ideaGenActuals / sums.ideaGenTarget) * 100 : 0;
+            const ideaImp = sums.ideaImpTarget !== 0 ? (sums.ideaImpActuals / sums.ideaImpTarget) * 100 : 0;
+            const revClient = sums.revClientTarget !== 0 ? (sums.revClientActuals / sums.revClientTarget) * 100 : 0;
+            const revComp = sums.revCompTarget !== 0 ? (sums.revCompActuals / sums.revCompTarget) * 100 : 0;
+            const hdcsClient = sums.hdcsClientTarget !== 0 ? (sums.hdcsClientActuals / sums.hdcsClientTarget) * 100 : 0;
+            const hdcsComp = sums.hdcsCompTarget !== 0 ? (sums.hdcsCompActuals / sums.hdcsCompTarget) * 100 : 0;
+            
+            // Use aggregated Innovation Index
+            let bbIndex;
+            if (SDMName === 'OVERALL') {
+                bbIndex = aggregations.overall;
+            } else {
+                const SDMResult = aggregations.SDMs.find(p => p.name === SDMName);
+                bbIndex = SDMResult ? SDMResult.InnovationIndex : 0;
+            }
+            
+            return {
+                SDM: SDMName,
+                bbIndex: bbIndex,
+                trainingComp: trainingComp,
+                ideaGen: ideaGen,
+                ideaImp: ideaImp,
+                revClient: revClient,
+                revComp: revComp,
+                hdcsClient: hdcsClient,
+                hdcsComp: hdcsComp,
+                count: rows.length
+            };
+        }
+        
+        function getPerformanceClass(value) {
+            if (value >= 80) return 'excellent';
+            if (value >= 60) return 'good';
+            if (value >= 40) return 'moderate';
+            if (value >= 20) return 'poor';
+            return 'critical';
+        }
+        
+        function displaySnapshotTable() {
+            const tbody = document.getElementById('snapshotTableBody');
+            tbody.innerHTML = '';
+            
+            snapshotData.forEach((item) => {
+                const row = document.createElement('tr');
+                const isOverall = item.SDM === 'OVERALL';
+                
+                row.innerHTML = `
+                    <td class="${isOverall ? 'overall-row' : 'SDM-name'}">${item.SDM}</td>
+                    <td class="${isOverall ? 'overall-row' : getPerformanceClass(item.bbIndex)}">${item.bbIndex.toFixed(2)}%</td>
+                    <td class="${isOverall ? 'overall-row' : getPerformanceClass(item.trainingComp)}">${item.trainingComp.toFixed(0)}%</td>
+                    <td class="${isOverall ? 'overall-row' : getPerformanceClass(item.ideaGen)}">${item.ideaGen.toFixed(0)}%</td>
+                    <td class="${isOverall ? 'overall-row' : getPerformanceClass(item.ideaImp)}">${item.ideaImp.toFixed(0)}%</td>
+                    <td class="${isOverall ? 'overall-row' : getPerformanceClass(item.revClient)}">${item.revClient.toFixed(0)}%</td>
+                    <td class="${isOverall ? 'overall-row' : getPerformanceClass(item.revComp)}">${item.revComp.toFixed(0)}%</td>
+                    <td class="${isOverall ? 'overall-row' : getPerformanceClass(item.hdcsClient)}">${item.hdcsClient.toFixed(0)}%</td>
+                    <td class="${isOverall ? 'overall-row' : getPerformanceClass(item.hdcsComp)}">${item.hdcsComp.toFixed(0)}%</td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+        
+        function downloadResults() {
+            if (!processedData.length) {
+                alert('No data to download');
+                return;
+            }
+            
+            const ws = XLSX.utils.json_to_sheet(processedData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Innovation_Results");
+            XLSX.writeFile(wb, `Innovation_Detailed_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+        
+        function downloadSnapshot() {
+            if (!snapshotData.length) {
+                alert('No snapshot data to download');
+                return;
+            }
+            
+            const exportData = snapshotData.map(item => ({
+                'SDM': item.SDM,
+                'BB Index': item.bbIndex.toFixed(2) + '%',
+                'TrainingComp%': item.trainingComp.toFixed(0) + '%',
+                'IdeaGen %': item.ideaGen.toFixed(0) + '%',
+                'IdeaImp %': item.ideaImp.toFixed(0) + '%',
+                'Rev Client %': item.revClient.toFixed(0) + '%',
+                'Rev Comp %': item.revComp.toFixed(0) + '%',
+                'HDCS Client %': item.hdcsClient.toFixed(0) + '%',
+                'HDCS Comp %': item.hdcsComp.toFixed(0) + '%'
+            }));
+            
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "SDM_Snapshot");
+            
+            const fileName = `Innovation_SDM_Snapshot_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+        }
+        
+        function resetDashboard() {
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('debugSection').style.display = 'none';
+            document.getElementById('uploadSection').style.display = 'block';
+            document.getElementById('fileInput').value = '';
+            snapshotData = [];
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

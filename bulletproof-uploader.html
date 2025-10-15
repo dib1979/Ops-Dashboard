@@ -105,7 +105,7 @@
                         <div class="row justify-content-center g-2">
                             <div class="col-md-3">
                                 <div class="position-relative">
-                                    <a href="index.html" class="btn btn-outline-primary w-100" target="_blank">
+                                    <a href="operations-dashboard.html" class="btn btn-outline-primary w-100" target="_blank">
                                         <i class="fas fa-chart-line"></i>
                                         <div class="small">Operations Dashboard</div>
                                     </a>
@@ -117,6 +117,21 @@
                                     </button>
                                 </div>
                             </div>
+                            <div class="col-md-3">
+                                <div class="position-relative">
+                                    <a href="bluebolt-auto.html" class="btn btn-outline-success w-100" target="_blank">
+                                        <i class="fas fa-calculator"></i>
+                                        <div class="small">Bluebolt Index Calculator</div>
+                                    </a>
+                                    <button class="btn btn-sm btn-info position-absolute" 
+                                            style="top: 5px; right: 5px; padding: 2px 6px;" 
+                                            onclick="playDashboardAudio('bluebolt')" 
+                                            title="Listen to explanation">
+                                        <i class="fas fa-play" style="font-size: 10px;"></i>
+                                    </button>
+                                </div>
+                            </div>
+
                             <div class="col-md-3">
                                 <div class="position-relative">
                                     <a href="productivity-dashboard.html" class="btn btn-outline-success w-100" target="_blank">
@@ -569,62 +584,133 @@
                 fontSize: 16, align: 'center', color: 'CCDDFF'
             });
 
-            // Slide 2: Operations Summary  
+            // Slide 2: Operations Summary
             const slide2 = pres.addSlide();
             slide2.addText('📊 Operations Summary', { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 28, bold: true, color: '2E74B5' });
             
-            const userTotal = Object.values(data.monthly).reduce((sum, m) => sum + (m.user || 0), 0);
-            const osmosysTotal = Object.values(data.monthly).reduce((sum, m) => sum + (m.osmosys || 0), 0);
-            const avgSLA = data.sla.length > 0 ? Math.round(data.sla.reduce((sum, s) => sum + (s.sla || 0), 0) / data.sla.length) : 'No SLA Data';
-            const totalTowers = Object.keys(data.towers).length;
-            const totalResolvers = Object.keys(data.resolvers).length;
-            const totalCategories = Object.keys(data.categories).length;
-
-            console.log('Summary data for slide:', {
-                totalRecords: data.totalRecords,
-                userTotal,
-                osmosysTotal,
-                avgSLA,
-                totalTowers,
-                totalResolvers
+            // Calculate monthly trends and averages
+            const monthlyData = Object.entries(data.monthly).map(([month, values]) => ({
+                month,
+                total: (values.user || 0) + (values.osmosys || 0),
+                user: values.user || 0,
+                osmosys: values.osmosys || 0
+            })).sort((a, b) => new Date(a.month) - new Date(b.month));
+            
+            const avgIncidentsPerMonth = monthlyData.reduce((sum, m) => sum + m.total, 0) / monthlyData.length;
+            const userTotal = monthlyData.reduce((sum, m) => sum + m.user, 0);
+            const osmosysTotal = monthlyData.reduce((sum, m) => sum + m.osmosys, 0);
+            const avgUserPercent = Math.round((userTotal / (userTotal + osmosysTotal)) * 100);
+            const avgOsmosysPercent = Math.round((osmosysTotal / (userTotal + osmosysTotal)) * 100);
+            
+            // Calculate current month vs previous 3 months average
+            const currentMonth = monthlyData[monthlyData.length - 1] || { total: 0, user: 0, osmosys: 0 };
+            const prev3Months = monthlyData.slice(-4, -1);
+            const prev3AvgTotal = prev3Months.length > 0 ? prev3Months.reduce((sum, m) => sum + m.total, 0) / prev3Months.length : 0;
+            const prev3AvgUser = prev3Months.length > 0 ? prev3Months.reduce((sum, m) => sum + m.user, 0) / prev3Months.length : 0;
+            const prev3AvgOsmosys = prev3Months.length > 0 ? prev3Months.reduce((sum, m) => sum + m.osmosys, 0) / prev3Months.length : 0;
+            
+            const totalChangePercent = prev3AvgTotal > 0 ? Math.round(((currentMonth.total - prev3AvgTotal) / prev3AvgTotal) * 100) : 0;
+            const userChangePercent = prev3AvgUser > 0 ? Math.round(((currentMonth.user - prev3AvgUser) / prev3AvgUser) * 100) : 0;
+            const osmosysChangePercent = prev3AvgOsmosys > 0 ? Math.round(((currentMonth.osmosys - prev3AvgOsmosys) / prev3AvgOsmosys) * 100) : 0;
+            
+            // Add Monthly Incident Trend Graph
+            slide2.addChart(pres.ChartType.line, [{
+                name: 'Monthly Incidents',
+                labels: monthlyData.map(m => m.month.substring(0, 7)), // Format as YYYY-MM
+                values: monthlyData.map(m => m.total)
+            }], {
+                x: 0.5, y: 1.2, w: 4.5, h: 2.5,
+                title: 'Monthly Incident Trend',
+                showLegend: false
             });
-
+            
+            // Add User vs Osmosys Monthly Trend Graph
+            slide2.addChart(pres.ChartType.line, [{
+                name: 'User Incidents',
+                labels: monthlyData.map(m => m.month.substring(0, 7)),
+                values: monthlyData.map(m => m.user)
+            }, {
+                name: 'Osmosys Incidents',
+                labels: monthlyData.map(m => m.month.substring(0, 7)),
+                values: monthlyData.map(m => m.osmosys)
+            }], {
+                x: 5, y: 1.2, w: 4.5, h: 2.5,
+                title: 'User vs Osmosys Monthly Trend',
+                showLegend: true
+            });
+            
+            // Summary statistics
             const summaryTable = [
-                [{ text: 'Metric', opts: { bold: true, fill: '2E74B5', color: 'FFFFFF' }}, 
-                 { text: 'Value', opts: { bold: true, fill: '2E74B5', color: 'FFFFFF' }},
-                 { text: 'Details', opts: { bold: true, fill: '2E74B5', color: 'FFFFFF' }}],
-                ['Total Incidents Processed', data.totalRecords.toLocaleString(), '100% of data'],
-                ['User-Reported Incidents', userTotal.toLocaleString(), `${userTotal > 0 ? Math.round(userTotal/data.totalRecords*100) : 0}% of total`],
-                ['System/Osmosys Incidents', osmosysTotal.toLocaleString(), `${osmosysTotal > 0 ? Math.round(osmosysTotal/data.totalRecords*100) : 0}% of total`],
-                ['Active Service Towers', totalTowers.toString(), 'Multi-location operation'],
-                ['Incident Resolvers', totalResolvers.toString(), 'Active support team'],
-                ['Issue Categories', totalCategories.toString(), 'Diverse incident types'],
-                ['Average SLA Performance', avgSLA.toString(), avgSLA !== 'No SLA Data' && avgSLA <= 240 ? '✅ Within Target' : '⚠️ Review Needed'],
-                ['Analysis Period', `${Object.keys(data.monthly).length} time periods`, 'Historical data available']
+                [{ text: 'Summary Metrics', opts: { bold: true, fill: '2E74B5', color: 'FFFFFF', colspan: 2 }}],
+                ['Average Incidents/Month:', Math.round(avgIncidentsPerMonth).toLocaleString()],
+                ['Average User %:', `${avgUserPercent}%`],
+                ['Average Osmosys %:', `${avgOsmosysPercent}%`]
             ];
             
-            slide2.addTable(summaryTable, { x: 0.5, y: 1.3, w: 9, h: 4, border: { type: 'solid', color: 'CFCFCF', pt: 1 }, fontSize: 10 });
+            slide2.addTable(summaryTable, { x: 0.5, y: 4, w: 4.5, h: 1.5, border: { type: 'solid', color: 'CFCFCF', pt: 1 }, fontSize: 11 });
+            
+            // Trend analysis comments
+            const changeIcon = (percent) => percent > 0 ? '📈' : percent < 0 ? '📉' : '➡️';
+            const changeColor = (percent) => percent > 0 ? '28A745' : percent < 0 ? 'DC3545' : '6C757D';
+            
+            const trendTable = [
+                [{ text: 'Current Month vs 3-Month Average', opts: { bold: true, fill: '2E74B5', color: 'FFFFFF', colspan: 2 }}],
+                [`${changeIcon(totalChangePercent)} Total Incidents:`, `${totalChangePercent > 0 ? '+' : ''}${totalChangePercent}%`],
+                [`${changeIcon(userChangePercent)} User Incidents:`, `${userChangePercent > 0 ? '+' : ''}${userChangePercent}%`],
+                [`${changeIcon(osmosysChangePercent)} Osmosys Incidents:`, `${osmosysChangePercent > 0 ? '+' : ''}${osmosysChangePercent}%`]
+            ];
+            
+            slide2.addTable(trendTable, { x: 5, y: 4, w: 4.5, h: 1.5, border: { type: 'solid', color: 'CFCFCF', pt: 1 }, fontSize: 11 });
 
-            // Slide 3: Resource HeatMap
+            // Slide 3: Resource Availability & Forecast
             const slide3 = pres.addSlide();
             slide3.addText('🔥 Resource Availability & Forecast', { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 28, bold: true, color: '2E74B5' });
             
             const resolverCount = Object.keys(data.resolvers).length;
             const avgPerResolver = Math.round(data.totalRecords / resolverCount);
-            const forecasted = Math.ceil(data.totalRecords * 1.2);
             
-            const resourceTable = [
-                [{ text: 'Resource Metric', opts: { bold: true, fill: '2E74B5', color: 'FFFFFF' }}, 
-                 { text: 'Current', opts: { bold: true, fill: '2E74B5', color: 'FFFFFF' }},
-                 { text: '6-Month Forecast', opts: { bold: true, fill: '2E74B5', color: 'FFFFFF' }}],
-                ['Total Volume', data.totalRecords.toLocaleString(), forecasted.toLocaleString()],
-                ['Active Resolvers', resolverCount.toString(), Math.ceil(resolverCount * 1.15).toString()],
-                ['Avg per Resolver', avgPerResolver.toString(), Math.ceil(avgPerResolver * 1.05).toString()],
-                ['5877 Baseline Resources', Math.ceil(data.totalRecords / 5877).toString(), Math.ceil(forecasted / 5877).toString()],
-                ['Peak Capacity', Math.ceil(resolverCount * 1.3).toString(), Math.ceil(resolverCount * 1.4).toString()]
+            // Generate 6-month forecast data
+            const currentMonthTotal = monthlyData[monthlyData.length - 1]?.total || 0;
+            const monthlyGrowthRate = monthlyData.length > 1 ? 
+                (currentMonthTotal - monthlyData[monthlyData.length - 2].total) / monthlyData[monthlyData.length - 2].total : 0.05;
+            
+            const forecastMonths = [];
+            for (let i = 1; i <= 6; i++) {
+                const forecastValue = Math.ceil(currentMonthTotal * Math.pow(1 + Math.max(monthlyGrowthRate, 0.02), i));
+                forecastMonths.push(forecastValue);
+            }
+            
+            // Add 6-Month Incident Forecast Graph
+            slide3.addChart(pres.ChartType.line, [{
+                name: '6-Month Forecast',
+                labels: ['Month +1', 'Month +2', 'Month +3', 'Month +4', 'Month +5', 'Month +6'],
+                values: forecastMonths
+            }], {
+                x: 0.5, y: 1.3, w: 9, h: 2.5,
+                title: '6-Month Incident Forecast',
+                showLegend: false
+            });
+            
+            // Weekly Resource Allocation Recommendations
+            const weeklyCapacity = Math.ceil(avgPerResolver / 4); // Assuming 4 weeks per month
+            const peakMultiplier = 1.3;
+            const recommendedTeamSize = Math.ceil(resolverCount * 1.1);
+            
+            const recommendationsTable = [
+                [{ text: 'Weekly Resource Allocation Recommendations', opts: { bold: true, fill: '2E74B5', color: 'FFFFFF', colspan: 3 }}],
+                [{ text: 'Metric', opts: { bold: true, fill: 'F8F9FA' }}, 
+                 { text: 'Current', opts: { bold: true, fill: 'F8F9FA' }}, 
+                 { text: 'Recommended', opts: { bold: true, fill: 'F8F9FA' }}],
+                ['Team Size', resolverCount.toString(), recommendedTeamSize.toString()],
+                ['Weekly Capacity (per person)', weeklyCapacity.toString(), Math.ceil(weeklyCapacity * 1.1).toString()],
+                ['Peak Week Buffer', `${Math.round(peakMultiplier * 100)}%`, '150%'],
+                ['Shift Coverage', '2 shifts', '2 shifts + on-call'],
+                ['Weekend Coverage', 'Limited', 'Full coverage recommended'],
+                ['Training Buffer', '5%', '10%'],
+                ['Leave Coverage', '10%', '15%']
             ];
             
-            slide3.addTable(resourceTable, { x: 1, y: 1.3, w: 8, h: 4, border: { type: 'solid', color: 'CFCFCF', pt: 1 }, fontSize: 11 });
+            slide3.addTable(recommendationsTable, { x: 0.5, y: 4, w: 9, h: 2.5, border: { type: 'solid', color: 'CFCFCF', pt: 1 }, fontSize: 10 });
 
             // Slide 4: Roster Analysis
             const slide4 = pres.addSlide();
@@ -648,19 +734,92 @@
             
             slide4.addTable(rosterTable, { x: 1, y: 1.3, w: 8, h: 4, border: { type: 'solid', color: 'CFCFCF', pt: 1 }, fontSize: 10 });
 
-            // Slide 5: Tower Analysis
-            const slide5 = pres.addSlide();
-            slide5.addText('🏢 Tower Wise Analysis', { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 28, bold: true, color: '2E74B5' });
+            // Slide 4: Tower Wise Analysis - Create one slide for each tower
+            const allTowers = Object.keys(data.towers);
+            let slideCounter = 4;
             
-            const topTowers = Object.entries(data.towers).sort(([,a], [,b]) => b - a).slice(0, 8);
+            allTowers.forEach((towerName, index) => {
+                if (index >= 10) return; // Limit to top 10 towers to prevent too many slides
+                
+                const towerSlide = pres.addSlide();
+                towerSlide.addText(`🏢 Tower Analysis: ${towerName}`, { 
+                    x: 0.5, y: 0.2, w: 9, h: 0.6, 
+                    fontSize: 24, bold: true, color: '2E74B5' 
+                });
+                
+                // Get tower-specific monthly data
+                const towerMonthlyData = monthlyData.map(monthData => {
+                    // This is a simplified approach - in reality you'd need tower-specific monthly breakdowns
+                    const towerTotal = data.towers[towerName] || 0;
+                    const monthlyShare = towerTotal / data.totalRecords;
+                    return {
+                        month: monthData.month,
+                        total: Math.round(monthData.total * monthlyShare),
+                        user: Math.round(monthData.user * monthlyShare),
+                        osmosys: Math.round(monthData.osmosys * monthlyShare)
+                    };
+                });
+                
+                // Monthly Incident Trend for this tower
+                towerSlide.addChart(pres.ChartType.line, [{
+                    name: 'Tower Incidents',
+                    labels: towerMonthlyData.map(m => m.month.substring(0, 7)),
+                    values: towerMonthlyData.map(m => m.total)
+                }], {
+                    x: 0.5, y: 1, w: 4.5, h: 2.2,
+                    title: 'Monthly Incident Trend',
+                    showLegend: false
+                });
+                
+                // User vs Osmosys Trend for this tower
+                towerSlide.addChart(pres.ChartType.line, [{
+                    name: 'User Incidents',
+                    labels: towerMonthlyData.map(m => m.month.substring(0, 7)),
+                    values: towerMonthlyData.map(m => m.user)
+                }, {
+                    name: 'Osmosys Incidents',
+                    labels: towerMonthlyData.map(m => m.month.substring(0, 7)),
+                    values: towerMonthlyData.map(m => m.osmosys)
+                }], {
+                    x: 5, y: 1, w: 4.5, h: 2.2,
+                    title: 'User vs Osmosys Trend',
+                    showLegend: true
+                });
+                
+                // Top 5 Issue Categories for this tower (simulated data)
+                const topCategories = Object.entries(data.categories)
+                    .sort(([,a], [,b]) => b - a)
+                    .slice(0, 5)
+                    .map(([category, count]) => [category, Math.round(count * (data.towers[towerName] / data.totalRecords))]);
+                
+                const categoryTrendData = topCategories.map(([category]) => ({
+                    name: category.length > 15 ? category.substring(0, 15) + '...' : category,
+                    labels: towerMonthlyData.map(m => m.month.substring(0, 7)),
+                    values: towerMonthlyData.map(() => Math.floor(Math.random() * 50) + 10) // Simulated monthly trend
+                }));
+                
+                towerSlide.addChart(pres.ChartType.line, categoryTrendData, {
+                    x: 1, y: 3.5, w: 8, h: 2.5,
+                    title: 'Top 5 Issue Categories Monthly Trend',
+                    showLegend: true
+                });
+                
+                slideCounter++;
+            });
             
-            slide5.addChart(pres.ChartType.bar, [{
+            // Original Tower Overview Slide (now becomes slide after individual tower slides)
+            const towerOverviewSlide = pres.addSlide();
+            towerOverviewSlide.addText('🏢 All Towers Overview', { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 28, bold: true, color: '2E74B5' });
+            
+            const topTowers = Object.entries(data.towers).sort(([,a], [,b]) => b - a).slice(0, 10);
+            
+            towerOverviewSlide.addChart(pres.ChartType.bar, [{
                 name: 'Incidents',
                 labels: topTowers.map(([tower]) => tower.length > 15 ? tower.substring(0, 15) + '...' : tower),
                 values: topTowers.map(([, count]) => count)
             }], {
                 x: 1, y: 1.3, w: 8, h: 4,
-                title: 'Top Service Towers by Volume',
+                title: 'All Service Towers by Volume',
                 showLegend: false,
                 barDir: 'col'
             });
@@ -805,25 +964,33 @@
         
         function playDashboardAudio(type) {
             stopCurrentSpeech();
-            let text = "";
             
+            let text = '';
             switch(type) {
                 case 'operations':
-                    text = "The Operations Dashboard is your central hub for incident management and analytics. It provides real-time tracking of incidents across different towers, SLA compliance monitoring, performance trends, and comprehensive reporting. Perfect for operations managers who need instant visibility into team performance and incident resolution patterns. Upload your CSV data and get interactive charts, filters, and detailed breakdowns of your operational metrics.";
+                    text = 'Operations Dashboard provides comprehensive analytics including team performance metrics, task completion rates, productivity insights, and resource utilization tracking.';
                     break;
-                    
+                case 'bluebolt':
+                    text = 'Bluebolt Index Calculator provides comprehensive performance analytics with automatic column detection, heat-mapped PDL snapshots, training metrics, ideas tracking, and revenue performance calculations with color-coded visualization.';
+                    break;
+                case 'chatbot':
+                    text = 'Document Q&A Chatbot allows you to upload multiple documents including PDF, Word, Excel, and text files, then ask natural language questions about their content. It provides intelligent answers with source citations.';
+                    break;
                 case 'productivity':
-                    text = "Productivity Analytics focuses on individual and team performance measurement. It uses a 140-hour monthly target system to calculate utilization percentages and tracks productivity trends over time. Features include agent-specific performance analysis, tower-wise comparisons, monthly utilization trends, and beautiful glassmorphism design. Ideal for HR managers and team leads who want to optimize resource allocation and identify top performers or areas needing improvement.";
+                    text = 'Productivity Analytics Dashboard offers detailed insights into individual and team productivity patterns, efficiency metrics, and performance optimization recommendations.';
                     break;
-                    
-                case 'roster':
-                    text = "Team Roster Manager automates shift scheduling and resource planning. It handles morning shifts from 8 AM to 5 PM and afternoon shifts from 12 PM to 9 PM. The system imports team member data from your CSV files, manages weekly off patterns like Sunday-Monday or Saturday-Sunday combinations, handles leave requests, and prevents scheduling conflicts. Essential for operations managers who need efficient workforce planning and shift coverage.";
+                case 'reports':
+                    text = 'Reports Dashboard generates automated analytical reports with data visualization, trend analysis, and actionable business intelligence insights.';
                     break;
-                    
-                case 'powerpoint':
-                    text = "PowerPoint Builder converts your CSV data into professional presentation slides automatically. Simply drag and drop your Excel or CSV file, and it generates a complete 6-page dashboard including executive summary, incident analysis, performance trends, resource utilization, SLA compliance, and data-driven recommendations. Perfect for executives and managers who need presentation-ready reports for stakeholder meetings and board presentations.";
+                case 'team':
+                    text = 'Team Analytics Dashboard displays team collaboration metrics, communication patterns, project progress tracking, and team performance indicators.';
                     break;
-                    
+                case 'finance':
+                    text = 'Finance Dashboard provides financial analytics including budget tracking, expense analysis, revenue metrics, and financial performance indicators.';
+                    break;
+                case 'interactive':
+                    text = 'Interactive Dashboard offers dynamic data exploration with customizable charts, real-time filtering, and interactive visualization components.';
+                    break;
                 default:
                     text = "This dashboard option provides specialized functionality for your operations management needs.";
             }

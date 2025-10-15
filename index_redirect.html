@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="0;url=bulletproof-uploader.html">
+    <title>Redirecting to Ops360 Dashboard...</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            text-align: center;
+            color: white;
+        }
+        .redirect-message {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 40px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="redirect-message">
+        <h1>🚀 Ops360 Dashboard Suite</h1>
+        <div class="spinner"></div>
+        <p>Redirecting to Dashboard Builder...</p>
+        <p><small>If you are not redirected automatically, <a href="bulletproof-uploader.html" style="color: #fff; text-decoration: underline;">click here</a>.</small></p>
+    </div>
+    
+    <script>
+        // Fallback JavaScript redirect
+        setTimeout(function() {
+            window.location.href = 'bulletproof-uploader.html';
+        }, 1000);
+    </script>
+</body>
+</html>

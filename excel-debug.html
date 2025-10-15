@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Column Debugger</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body { padding: 20px; }
+        .debug-table { font-size: 11px; }
+        .column-header { background: #e3f2fd; padding: 5px; font-weight: bold; }
+        .formula-test { background: #f0f8ff; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .result-success { background: #d4edda; color: #155724; padding: 10px; border-radius: 3px; }
+        .result-error { background: #f8d7da; color: #721c24; padding: 10px; border-radius: 3px; }
+        pre { font-size: 10px; max-height: 200px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <h1>🔍 Excel Column Debugger</h1>
+        <p class="text-muted">This will show you EXACTLY what's in your Excel file</p>
+        
+        <div class="mb-4">
+            <input type="file" id="fileInput" accept=".xlsx,.xls" class="form-control" onchange="loadFile(event)">
+        </div>
+        
+        <div id="results" style="display: none;">
+            <div class="row">
+                <div class="col-md-6">
+                    <h3>📊 Your Excel Columns</h3>
+                    <div id="columnList" class="debug-table"></div>
+                </div>
+                <div class="col-md-6">
+                    <h3>📋 First Row Data</h3>
+                    <div id="firstRowData"></div>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <h3>🧪 Formula Testing</h3>
+                <div id="formulaTesting"></div>
+            </div>
+            
+            <div class="mt-4">
+                <h3>📈 Raw Data Preview</h3>
+                <div id="rawDataPreview" style="max-height: 400px; overflow: auto;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let excelData = [];
+        
+        function loadFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = e.target.result;
+                    const workbook = XLSX.read(data, { type: 'binary' });
+                    const sheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[sheetName];
+                    excelData = XLSX.utils.sheet_to_json(worksheet);
+                    
+                    if (excelData.length > 0) {
+                        analyzeData();
+                        document.getElementById('results').style.display = 'block';
+                    } else {
+                        alert('No data found in Excel file');
+                    }
+                } catch (error) {
+                    alert('Error reading file: ' + error.message);
+                }
+            };
+            reader.readAsBinaryString(file);
+        }
+        
+        function analyzeData() {
+            const columnNames = Object.keys(excelData[0]);
+            const firstRow = excelData[0];
+            
+            // Show column list
+            let columnListHtml = '<div class="table-responsive"><table class="table table-sm table-bordered">';
+            columnListHtml += '<thead><tr><th>Excel Column</th><th>Column Name</th><th>First Row Value</th><th>Data Type</th></tr></thead><tbody>';
+            
+            columnNames.forEach((col, index) => {
+                const excelCol = getExcelColumnName(index);
+                const value = firstRow[col];
+                const dataType = typeof value === 'number' ? 'Number' : 'Text';
+                
+                columnListHtml += `
+                    <tr>
+                        <td class="column-header">${excelCol}</td>
+                        <td><strong>"${col}"</strong></td>
+                        <td>${value || 'Empty'}</td>
+                        <td>${dataType}</td>
+                    </tr>
+                `;
+            });
+            
+            columnListHtml += '</tbody></table></div>';
+            document.getElementById('columnList').innerHTML = columnListHtml;
+            
+            // Show first row raw data
+            document.getElementById('firstRowData').innerHTML = '<pre>' + JSON.stringify(firstRow, null, 2) + '</pre>';
+            
+            // Create formula testing interface
+            createFormulaTests(columnNames);
+            
+            // Show raw data preview
+            showDataPreview();
+        }
+        
+        function getExcelColumnName(index) {
+            let result = '';
+            while (index >= 0) {
+                result = String.fromCharCode(65 + (index % 26)) + result;
+                index = Math.floor(index / 26) - 1;
+            }
+            return result;
+        }
+        
+        function createFormulaTests(columnNames) {
+            const testHtml = `
+                <div class="formula-test">
+                    <h4>Test Formula: % Distribution Rev Client</h4>
+                    <p><strong>Expected Formula:</strong> (Column M / (Column M + Column Q)) * 0.3</p>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label>Select Column M (Rev Client Target):</label>
+                            <select id="columnM" class="form-select">
+                                <option value="">Choose...</option>
+                                ${columnNames.map(col => `<option value="${col}">${col}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label>Select Column Q (HDCS Client Target):</label>
+                            <select id="columnQ" class="form-select">
+                                <option value="">Choose...</option>
+                                ${columnNames.map(col => `<option value="${col}">${col}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <button onclick="testFormula()" class="btn btn-primary">Test This Formula</button>
+                    <div id="testResults" class="mt-3"></div>
+                </div>
+                
+                <div class="formula-test">
+                    <h4>Apply Fixed Formula to All Data</h4>
+                    <button onclick="applyAndDownload()" class="btn btn-success">Apply Formula & Download Excel</button>
+                </div>
+            `;
+            
+            document.getElementById('formulaTesting').innerHTML = testHtml;
+        }
+        
+        function testFormula() {
+            const columnMName = document.getElementById('columnM').value;
+            const columnQName = document.getElementById('columnQ').value;
+            
+            if (!columnMName || !columnQName) {
+                document.getElementById('testResults').innerHTML = 
+                    '<div class="result-error">Please select both columns</div>';
+                return;
+            }
+            
+            // Test on first 5 rows
+            const results = excelData.slice(0, 5).map((row, index) => {
+                const columnM = parseFloat(row[columnMName]) || 0;
+                const columnQ = parseFloat(row[columnQName]) || 0;
+                
+                let result = 0;
+                let explanation = '';
+                
+                if (columnM === 0) {
+                    result = 0;
+                    explanation = 'Column M = 0, so result = 0';
+                } else {
+                    const denominator = columnM + columnQ;
+                    result = (columnM / denominator) * 0.3;
+                    explanation = `(${columnM} / (${columnM} + ${columnQ})) * 0.3 = ${result.toFixed(6)}`;
+                }
+                
+                return {
+                    row: index + 1,
+                    columnM,
+                    columnQ,
+                    result: result.toFixed(6),
+                    explanation
+                };
+            });
+            
+            let resultHtml = '<div class="result-success">';
+            resultHtml += `<h5>✅ Formula Test Results (First 5 rows):</h5>`;
+            resultHtml += `<p><strong>Column M:</strong> "${columnMName}"</p>`;
+            resultHtml += `<p><strong>Column Q:</strong> "${columnQName}"</p>`;
+            resultHtml += '<table class="table table-sm">';
+            resultHtml += '<thead><tr><th>Row</th><th>Column M Value</th><th>Column Q Value</th><th>Result</th><th>Calculation</th></tr></thead><tbody>';
+            
+            results.forEach(r => {
+                resultHtml += `
+                    <tr>
+                        <td>${r.row}</td>
+                        <td>${r.columnM}</td>
+                        <td>${r.columnQ}</td>
+                        <td><strong>${r.result}</strong></td>
+                        <td><small>${r.explanation}</small></td>
+                    </tr>
+                `;
+            });
+            
+            resultHtml += '</tbody></table></div>';
+            
+            document.getElementById('testResults').innerHTML = resultHtml;
+        }
+        
+        function applyAndDownload() {
+            const columnMName = document.getElementById('columnM').value;
+            const columnQName = document.getElementById('columnQ').value;
+            
+            if (!columnMName || !columnQName) {
+                alert('Please test the formula first');
+                return;
+            }
+            
+            // Apply formula to all rows
+            const newData = excelData.map(row => {
+                const columnM = parseFloat(row[columnMName]) || 0;
+                const columnQ = parseFloat(row[columnQName]) || 0;
+                
+                let distributionResult = 0;
+                if (columnM !== 0) {
+                    const denominator = columnM + columnQ;
+                    distributionResult = (columnM / denominator) * 0.3;
+                }
+                
+                return {
+                    ...row,
+                    '% Distribution Rev Client': distributionResult
+                };
+            });
+            
+            // Export to Excel
+            const ws = XLSX.utils.json_to_sheet(newData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Fixed_Data");
+            
+            const fileName = `Excel_Fixed_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            
+            alert('✅ Downloaded Excel file with working formula!');
+        }
+        
+        function showDataPreview() {
+            const columnNames = Object.keys(excelData[0]);
+            let previewHtml = '<div class="table-responsive"><table class="table table-sm table-striped">';
+            
+            // Header
+            previewHtml += '<thead><tr>';
+            columnNames.forEach((col, index) => {
+                previewHtml += `<th style="min-width: 100px;">[${getExcelColumnName(index)}] ${col}</th>`;
+            });
+            previewHtml += '</tr></thead><tbody>';
+            
+            // First 3 rows
+            excelData.slice(0, 3).forEach(row => {
+                previewHtml += '<tr>';
+                columnNames.forEach(col => {
+                    previewHtml += `<td>${row[col] || '-'}</td>`;
+                });
+                previewHtml += '</tr>';
+            });
+            
+            previewHtml += '</tbody></table></div>';
+            document.getElementById('rawDataPreview').innerHTML = previewHtml;
+        }
+    </script>
+</body>
+</html>
